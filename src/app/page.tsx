@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import cta from "@/assets/cta.webp";
+import { FinalCta } from "@/components/FinalCta";
+import { SiteFooter } from "@/components/SiteFooter";
 import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { GlowButton } from "@/components/ui/glow-button";
@@ -129,13 +130,9 @@ export default function Home() {
           ))}
         </section>
 
-        <section>
-          <a href="#creer" aria-label="Tout est prêt, lancez votre serveur : créer mon serveur" className="block transition hover:brightness-110">
-            <img src={cta.src} width={cta.width} height={cta.height} alt="" loading="lazy" className="h-auto min-h-44 w-full object-cover" />
-          </a>
-        </section>
+        <FinalCta />
       </main>
-      <footer className="px-4 py-8 text-center text-sm text-zinc-500">SeedAI n'héberge pas de serveurs et n'est pas affilié à Mojang ou Microsoft.</footer>
+      <SiteFooter />
     </>
   );
 }

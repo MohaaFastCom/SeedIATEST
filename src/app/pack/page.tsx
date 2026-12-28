@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { PackResult } from "@/components/PackResult";
 import { SiteHeader } from "@/components/SiteHeader";
 import type { SeedPack } from "@/lib/types";
+import { SiteFooter } from "@/components/SiteFooter";
 
 export default function PackPage() {
   const [pack, setPack] = useState<SeedPack | null | undefined>();
@@ -19,6 +20,7 @@ export default function PackPage() {
           <a href="/#creer" className="mt-6 inline-block text-grass-400 underline">Décrire mon serveur</a>
         </div>}
       </main>
+      <SiteFooter />
     </>
   );
 }
