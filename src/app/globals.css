@@ -15,4 +15,6 @@ body { background: #050a06; color: #e8efe6; }
 .grid-bg { background-image: linear-gradient(to right, rgb(142 229 63 / 0.07) 1px, transparent 1px); background-size: 96px 100%; }
 .drop { position: absolute; top: -40px; width: 3px; height: 32px; background: linear-gradient(transparent, #8ee53f); animation: fall linear infinite; }
 @keyframes fall { to { transform: translateY(1100px); } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .drop { display: none; } }
+.levite { animation: levite 5s ease-in-out infinite; }
+@keyframes levite { 50% { translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .drop { display: none; } .levite { animation: none; } }

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { GlowButton } from "@/components/ui/glow-button";
 import { HeroBackground } from "@/components/HeroBackground";
+import minecraft from "@/assets/minecraft.webp";
 import { PLATFORMS, TONES, type GenerateRequest } from "@/lib/types";
 
 const IDEAS = {
@@ -67,15 +68,18 @@ export default function Home() {
           {/* voile sombre derrière le texte */}
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgb(5_10_6/0.88)_0%,rgb(5_10_6/0.6)_45%,transparent_75%)]" />
           <div className="relative mx-auto w-full max-w-6xl px-4 text-center">
-            <h1 className="font-pixel text-[length:clamp(2.5rem,11.5vw,3.5rem)] font-semibold leading-[1.1] text-white [text-shadow:0_3px_0_rgb(0_0_0/0.9),0_0_28px_rgb(0_0_0/0.9)] sm:text-[length:clamp(2.75rem,min(6.6vw,10vh),5rem)]">
-              <span className="block text-balance">Votre serveur Minecraft,</span>
-              <span className="block text-balance text-grass-400">prêt en une phrase.</span>
+            <h1 className="font-pixel text-[length:clamp(2.25rem,10.5vw,3rem)] font-semibold leading-[1.15] text-white [text-shadow:0_3px_0_rgb(0_0_0/0.9),0_0_28px_rgb(0_0_0/0.9)] sm:text-[length:clamp(2.5rem,min(5.6vw,9vh),4.5rem)]">
+              <span className="levite block">
+                Votre serveur{" "}
+                <img src={minecraft.src} alt="Minecraft" className="inline-block h-[1.1em] w-auto align-[-0.3em] drop-shadow-[0_0_10px_rgb(142_229_63/0.55)] sm:h-[0.95em] sm:align-[-0.25em]" />
+              </span>
+              <span className="levite block text-balance text-grass-400" style={{ animationDelay: "-0.6s" }}>prêt en une phrase.</span>
             </h1>
-            <p className="mx-auto mt-4 max-w-xl text-balance text-lg text-zinc-100 [text-shadow:0_2px_8px_#000] sm:text-xl">Décrivez-le. SeedAI réunit les plugins, les grades et les réglages dans un seul zip.</p>
+            <p style={{ animationDelay: "-1.2s" }} className="levite mx-auto mt-4 max-w-xl text-balance text-base text-zinc-100 [text-shadow:0_2px_8px_#000] sm:text-lg">Décrivez-le. SeedAI réunit les plugins, les grades et les réglages dans un seul zip.</p>
 
             <div className="mx-auto mt-8 max-w-4xl shadow-2xl shadow-black/60 rounded-3xl border border-grass-500/30 bg-[#0b120c] p-4 text-left">
               <textarea aria-label="Votre idée de serveur" maxLength={2000} value={form.prompt} onChange={(e) => set("prompt", e.target.value)}
-                placeholder={typed} className="min-h-28 w-full sm:min-h-24 resize-none bg-transparent p-2 text-lg outline-none placeholder:text-zinc-500" />
+                placeholder={typed} className="min-h-28 w-full sm:min-h-24 resize-none bg-transparent p-2 text-base outline-none placeholder:text-zinc-500" />
               <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                 <select aria-label="Version" className={select} value={form.version} onChange={(e) => set("version", e.target.value)}>
                   {["1.21.1", "1.21.4", "1.21.8", "1.21.11", "26.1", "26.2"].map((v) => <option key={v}>{v}</option>)}
