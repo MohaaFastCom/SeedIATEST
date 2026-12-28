@@ -1,10 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { FinalCta } from "@/components/FinalCta";
 import { SiteFooter } from "@/components/SiteFooter";
 import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
-import { GlowButton } from "@/components/ui/glow-button";
+import { Button } from "@/components/ui/button";
 import { Rain, Terrain } from "@/components/Scenery";
 import { PLATFORMS, TONES, type GenerateRequest } from "@/lib/types";
 
@@ -67,7 +66,7 @@ export default function Home() {
             <h1 className="pt-10 font-pixel text-4xl leading-tight sm:text-6xl">Votre serveur Minecraft,<br /><span className="text-grass-400">prêt en une phrase.</span></h1>
             <p className="mx-auto mt-5 max-w-lg text-lg text-zinc-300">Décrivez-le. SeedAI réunit les plugins, les grades et les réglages dans un seul zip.</p>
 
-            <div className="mt-8 rounded-3xl border border-grass-500/30 bg-[#0b120c] p-4 text-left shadow-[0_24px_80px_-30px_rgb(98_201_42/0.55)]">
+            <div className="mt-8 rounded-3xl border border-grass-500/30 bg-[#0b120c] p-4 text-left">
               <textarea aria-label="Votre idée de serveur" maxLength={2000} value={form.prompt} onChange={(e) => set("prompt", e.target.value)}
                 placeholder={typed} className="min-h-24 w-full resize-none bg-transparent p-2 text-lg outline-none placeholder:text-zinc-500" />
               <div className="flex flex-wrap items-center gap-2">
@@ -81,9 +80,9 @@ export default function Home() {
                   {TONES.map((t) => <option key={t}>{t}</option>)}
                 </select>
                 <input aria-label="Votre pseudo Minecraft" placeholder="Pseudo (admin)" maxLength={16} className={`${select} w-36`} value={form.pseudo} onChange={(e) => set("pseudo", e.target.value.trim())} />
-                <GlowButton onClick={generate} disabled={loading || form.prompt.trim().length < 15} className="ml-auto">
+                <Button onClick={generate} disabled={loading || form.prompt.trim().length < 15} className="ml-auto">
                   {loading ? "Préparation…" : "Créer mon serveur"}
-                </GlowButton>
+                </Button>
               </div>
               <label className="mt-3 flex gap-2 text-xs text-zinc-400">
                 <input type="checkbox" className="accent-grass-500" checked={form.acceptEula} onChange={(e) => set("acceptEula", e.target.checked)} />
@@ -130,7 +129,6 @@ export default function Home() {
           ))}
         </section>
 
-        <FinalCta />
       </main>
       <SiteFooter />
     </>
