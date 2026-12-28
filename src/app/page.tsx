@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
+import { FinalCta } from "@/components/FinalCta";
 import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
-import { Rain, Terrain } from "@/components/Scenery";
+import { HeroBackground } from "@/components/HeroBackground";
 import { PLATFORMS, TONES, type GenerateRequest } from "@/lib/types";
 
 const IDEAS = {
@@ -60,13 +61,13 @@ export default function Home() {
       <SiteHeader active="creer" />
 
       <main>
-        <section id="creer" className="relative overflow-hidden">
-          <Rain />
-          <div className="relative mx-auto max-w-3xl px-4 pt-6 text-center">
-            <h1 className="pt-10 font-pixel text-4xl leading-tight sm:text-6xl">Votre serveur Minecraft,<br /><span className="text-grass-400">prêt en une phrase.</span></h1>
-            <p className="mx-auto mt-5 max-w-lg text-lg text-zinc-300">Décrivez-le. SeedAI réunit les plugins, les grades et les réglages dans un seul zip.</p>
+        <section id="creer" className="relative -mt-16 flex min-h-svh items-center overflow-hidden pb-8 pt-20">
+          <HeroBackground />
+          <div className="relative mx-auto w-full max-w-4xl px-4 text-center">
+            <h1 className="font-pixel text-[length:clamp(2rem,min(6vw,7.5vh),3.75rem)] leading-tight">Votre serveur Minecraft,<br /><span className="text-grass-400">prêt en une phrase.</span></h1>
+            <p className="mx-auto mt-3 max-w-lg text-lg text-zinc-300">Décrivez-le. SeedAI réunit les plugins, les grades et les réglages dans un seul zip.</p>
 
-            <div className="mt-8 rounded-3xl border border-grass-500/30 bg-[#0b120c] p-4 text-left">
+            <div className="mx-auto mt-6 max-w-3xl rounded-3xl border border-grass-500/30 bg-[#0b120c] p-4 text-left">
               <textarea aria-label="Votre idée de serveur" maxLength={2000} value={form.prompt} onChange={(e) => set("prompt", e.target.value)}
                 placeholder={typed} className="min-h-24 w-full resize-none bg-transparent p-2 text-lg outline-none placeholder:text-zinc-500" />
               <div className="flex flex-wrap items-center gap-2">
@@ -106,7 +107,6 @@ export default function Home() {
               <div key={g} className="-mt-3 rounded-xl border border-white/10 bg-[#0b120c] px-4 py-3 font-pixel text-yellow-400 shadow-xl" style={{ rotate: `${6 - i * 3}deg` }}>[{g}]</div>
             ))}
           </div>
-          <div className="relative mt-10"><Terrain /></div>
         </section>
 
 
@@ -129,6 +129,7 @@ export default function Home() {
           ))}
         </section>
 
+        <FinalCta />
       </main>
       <SiteFooter />
     </>
