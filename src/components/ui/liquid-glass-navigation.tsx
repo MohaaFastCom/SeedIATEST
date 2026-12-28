@@ -15,7 +15,7 @@ export default function LiquidGlassSpotlightNavigation({ items, activeId, accent
   return (
     <nav ref={nav} aria-label="Navigation principale" onPointerLeave={rest}
       onPointerMove={(e) => move(e.clientX - e.currentTarget.getBoundingClientRect().left)}
-      className="relative mx-auto flex w-fit gap-1 overflow-hidden rounded-[22px] border border-white/15 bg-white/5 p-1.5 shadow-xl backdrop-blur-md">
+      className="relative flex w-fit gap-1 overflow-hidden p-1.5">
       <span aria-hidden className="pointer-events-none absolute top-0 h-full w-40 -translate-x-1/2 opacity-20 transition-[left] duration-200"
         style={{ left: "var(--x, 50%)", background: `conic-gradient(from 148deg at 50% 0, transparent, ${beam} 22deg 42deg, transparent 64deg)` }} />
       <span aria-hidden className="absolute top-0 h-[3px] w-9 -translate-x-1/2 rounded-b transition-[left] duration-200"

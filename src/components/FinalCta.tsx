@@ -20,6 +20,7 @@ export function FinalCta() {
         Tout est <span className="font-pixel tracking-normal">prêt.</span><br />Lancez votre serveur.
       </h2>
       <p className="relative mt-6 text-zinc-400">Plugins, grades et réglages réunis dans un seul zip.</p>
+      <a href="#creer" className="relative mt-8 inline-block rounded-xl bg-grass-500 px-6 py-3.5 font-semibold text-black shadow-[0_4px_0_var(--color-grass-800)] hover:bg-grass-400 active:translate-y-1 active:shadow-none">Créer mon serveur</a>
     </section>
   );
 }

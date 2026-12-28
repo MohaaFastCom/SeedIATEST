@@ -15,10 +15,10 @@ const items = [
 export function SiteHeader({ active }: { active: string }) {
   const router = useRouter();
   return (
-    <header className="sticky top-0 z-20 bg-[#050a06]/70 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-center px-2">
+      <div className="flex max-w-full items-center gap-2 rounded-[22px] border border-white/15 bg-[#0b120c]/75 pl-3 pr-2 shadow-xl backdrop-blur-md md:gap-5">
         <a href="/" className="flex items-center gap-2 font-pixel text-2xl">
-          <img src={cube.src} alt="SeedAI" className="size-10 mix-blend-lighten" />
+          <img src={cube.src} alt="SeedAI" className="size-10" />
           <span className="hidden sm:inline">Seed<span className="text-grass-400">AI</span></span>
         </a>
         <Nav items={items} activeId={active} onNavigate={(i, e) => { e.preventDefault(); router.push(i.href); }} />
