@@ -18,3 +18,4 @@ body { background: #050a06; color: #e8efe6; }
 .levite { animation: levite 5s ease-in-out infinite; }
 @keyframes levite { 50% { translate: 0 -6px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .drop { display: none; } .levite { animation: none; } }
+.cadre { display: inline-block; border: 3px dashed #62c92a; border-radius: .3em; padding: 0 .2em; rotate: -1.5deg; }

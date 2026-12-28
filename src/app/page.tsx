@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { GlowButton } from "@/components/ui/glow-button";
 import { HeroBackground } from "@/components/HeroBackground";
 import bloc from "@/assets/bloc.webp";
+import { Faq } from "@/components/Faq";
 import { ServerPreview } from "@/components/ServerPreview";
 import { PLATFORMS, TONES, type GenerateRequest } from "@/lib/types";
 
@@ -61,11 +62,11 @@ export default function Home() {
   }
 
   return (
-    <>
+    <div className="bg-white p-2 sm:p-3">
       <SiteHeader active="creer" />
 
-      <main>
-        <section id="creer" className="relative -mt-16 flex min-h-svh items-center overflow-hidden pb-10 pt-24">
+      <main className="space-y-2 sm:space-y-3">
+        <section id="creer" className="relative -mt-16 flex min-h-[calc(100svh-1.5rem)] items-center overflow-hidden rounded-3xl bg-[#050a06] pb-10 pt-24">
           <HeroBackground />
           {/* voile sombre derrière le texte */}
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgb(5_10_6/0.88)_0%,rgb(5_10_6/0.6)_45%,transparent_75%)]" />
@@ -79,7 +80,7 @@ export default function Home() {
                   Minecraft,
                 </span>
               </span>
-              <span className="levite block text-balance text-grass-400" style={{ animationDelay: "-0.6s" }}>prêt en une phrase.</span>
+              <span className="levite block text-balance text-grass-400" style={{ animationDelay: "-0.6s" }}>prêt en <span className="cadre bg-grass-800 text-white">une phrase.</span></span>
             </h1>
             <p style={{ animationDelay: "-1.2s" }} className="levite mx-auto mt-4 max-w-xl text-balance text-base text-zinc-100 [text-shadow:0_2px_8px_#000] sm:text-lg">Décrivez-le. SeedAI réunit les plugins, les grades et les réglages dans un seul zip.</p>
 
@@ -117,6 +118,7 @@ export default function Home() {
         </section>
 
 
+        <div className="overflow-clip rounded-3xl bg-[#050a06]">
         <section id="contenu" className="mx-auto max-w-3xl scroll-mt-20 px-4 py-24 text-center">
           <h2 className={title}>Tout ça<br /><span className="text-grass-400">dans le zip.</span></h2>
           <div className="mt-8 flex justify-center gap-6 border-b border-white/10">
@@ -136,9 +138,14 @@ export default function Home() {
           ))}
         </section>
 
-        <FinalCta />
+        </div>
+
+        <Faq />
       </main>
-      <SiteFooter />
-    </>
+      <div className="mt-2 overflow-clip rounded-3xl bg-[#050a06] sm:mt-3">
+        <FinalCta />
+        <SiteFooter />
+      </div>
+    </div>
   );
 }
