@@ -1,6 +1,8 @@
+"use client";
 import { useState } from "react";
 import type { SeedPack } from "@/lib/types";
 import { downloadZip } from "@/lib/zip";
+import { GlowButton } from "./ui/glow-button";
 import { MotdPreview } from "./MotdPreview";
 import { FileExplorer } from "./FileExplorer";
 
@@ -17,23 +19,25 @@ export function PackResult({ pack }: { pack: SeedPack }) {
   }
   return (
     <section className="space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-xl">
-          <h2 className="text-2xl font-semibold">{pack.projectName}</h2>
-          <p className="text-sm text-grass-400">{pack.platform} {pack.minecraftVersion}</p>
-          <p className="mt-2 text-zinc-400">{pack.summary}</p>
-        </div>
-        <button onClick={download} disabled={busy}
-          className="rounded-lg bg-grass-500 px-4 py-2 font-medium text-black">{busy ? "Préparation…" : "Télécharger le .zip"}</button>
+      <div className="rounded-3xl border border-grass-500/30 bg-[#0b120c] p-6 text-center sm:p-10">
+        <p className="text-sm text-grass-400">{pack.platform} {pack.minecraftVersion}</p>
+        <h1 className="mt-2 font-pixel text-4xl sm:text-5xl">{pack.projectName}</h1>
+        <p className="mx-auto mt-3 max-w-xl text-zinc-400">{pack.summary}</p>
+        <div className="my-6 text-left"><MotdPreview name={pack.projectName} motd={pack.motd.formatted} /></div>
+        <GlowButton onClick={download} disabled={busy} className="text-lg">{busy ? "Préparation…" : "Télécharger le .zip"}</GlowButton>
+        <p className="mt-3 text-sm text-zinc-500">{pack.files.length} fichiers de configuration, {pack.plugins.length} {pack.platform === "Fabric" ? "mods" : "plugins"} conseillés</p>
+        {status && <p role="status" className="mt-2 text-amber-400">{status}</p>}
       </div>
-      {status && <p role="status" className="text-amber-400">{status}</p>}
-      <MotdPreview name={pack.projectName} motd={pack.motd.formatted} />
-      <FileExplorer files={pack.files} />
+      <ol className="grid gap-3 sm:grid-cols-3">
+        {["Décompressez le zip.", "Envoyez les fichiers chez votre hébergeur.", "Démarrez le serveur et connectez-vous."].map((t, i) => (
+          <li key={t} className="rounded-2xl border border-white/10 p-4"><span className="font-pixel text-2xl text-grass-400">{i + 1}</span><p className="mt-1 text-sm">{t}</p></li>
+        ))}
+      </ol>
       <div>
         <h3 className="mb-2 text-lg font-medium">{pack.platform === "Fabric" ? "Mods" : "Plugins"} recommandés</h3>
-        <ul className="divide-y divide-zinc-800 border-y border-zinc-800">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {pack.plugins.map((p) => (
-            <li key={p.name} className="py-3 text-sm">
+            <li key={p.name} className="rounded-xl border border-white/10 bg-[#0b120c] p-4 text-sm">
               <a href={p.officialUrl} target="_blank" rel="noreferrer" className="font-medium underline decoration-grass-500">{p.name}</a>
               <span className="ml-2 text-zinc-500">{p.category}</span>
               <p>{p.purpose}</p>
@@ -42,6 +46,7 @@ export function PackResult({ pack }: { pack: SeedPack }) {
           ))}
         </ul>
       </div>
+      <details><summary className="mb-3 cursor-pointer text-lg font-medium">Voir les fichiers du zip</summary><FileExplorer files={pack.files} /></details>
       <div className="rounded-xl border border-amber-900 p-4">
         <h3 className="font-medium text-amber-400">À vérifier avant de lancer</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{pack.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
