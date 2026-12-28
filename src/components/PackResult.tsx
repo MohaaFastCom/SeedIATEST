@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { SeedPack } from "@/lib/types";
 import { downloadZip } from "@/lib/zip";
-import { Button } from "./ui/button";
+import { GlowButton } from "./ui/glow-button";
 import { MotdPreview } from "./MotdPreview";
 import { FileExplorer } from "./FileExplorer";
 
@@ -24,7 +24,7 @@ export function PackResult({ pack }: { pack: SeedPack }) {
         <h1 className="mt-2 font-pixel text-4xl sm:text-5xl">{pack.projectName}</h1>
         <p className="mx-auto mt-3 max-w-xl text-zinc-400">{pack.summary}</p>
         <div className="my-6 text-left"><MotdPreview name={pack.projectName} motd={pack.motd.formatted} /></div>
-        <Button onClick={download} disabled={busy} className="text-lg">{busy ? "Préparation…" : "Télécharger le .zip"}</Button>
+        <GlowButton onClick={download} disabled={busy} className="text-lg">{busy ? "Préparation…" : "Télécharger le .zip"}</GlowButton>
         <p className="mt-3 text-sm text-zinc-500">{pack.files.length} fichiers de configuration, {pack.plugins.length} {pack.platform === "Fabric" ? "mods" : "plugins"} conseillés</p>
         {status && <p role="status" className="mt-2 text-amber-400">{status}</p>}
       </div>

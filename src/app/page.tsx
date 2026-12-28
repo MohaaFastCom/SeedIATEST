@@ -4,7 +4,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { FinalCta } from "@/components/FinalCta";
 import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
-import { Button } from "@/components/ui/button";
+import { GlowButton } from "@/components/ui/glow-button";
 import { HeroBackground } from "@/components/HeroBackground";
 import { PLATFORMS, TONES, type GenerateRequest } from "@/lib/types";
 
@@ -44,6 +44,7 @@ export default function Home() {
   }, []);
 
   async function generate() {
+    if (form.prompt.trim().length < 15) return setError("Décrivez votre serveur en 15 caractères minimum.");
     setLoading(true); setError("");
     try {
       const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
@@ -81,9 +82,9 @@ export default function Home() {
                   {TONES.map((t) => <option key={t}>{t}</option>)}
                 </select>
                 <input aria-label="Votre pseudo Minecraft" placeholder="Pseudo (admin)" maxLength={16} className={`${select} w-36`} value={form.pseudo} onChange={(e) => set("pseudo", e.target.value.trim())} />
-                <Button onClick={generate} disabled={loading || form.prompt.trim().length < 15} className="ml-auto">
+                <GlowButton onClick={generate} disabled={loading} className="ml-auto">
                   {loading ? "Préparation…" : "Créer mon serveur"}
-                </Button>
+                </GlowButton>
               </div>
               <label className="mt-3 flex gap-2 text-xs text-zinc-400">
                 <input type="checkbox" className="accent-grass-500" checked={form.acceptEula} onChange={(e) => set("acceptEula", e.target.checked)} />
