@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { GlowButton } from "@/components/ui/glow-button";
 import { HeroBackground } from "@/components/HeroBackground";
-import minecraft from "@/assets/minecraft.webp";
+import bloc from "@/assets/bloc.webp";
+import { ServerPreview } from "@/components/ServerPreview";
 import { PLATFORMS, TONES, type GenerateRequest } from "@/lib/types";
 
 const IDEAS = {
@@ -34,6 +35,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [typed, setTyped] = useState("");
   const [tab, setTab] = useState<keyof typeof TABS>("Plugins");
+  const [preview, setPreview] = useState("Survie médiévale");
   const set = <K extends keyof GenerateRequest>(k: K, v: GenerateRequest[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   useEffect(() => {
@@ -68,10 +70,14 @@ export default function Home() {
           {/* voile sombre derrière le texte */}
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgb(5_10_6/0.88)_0%,rgb(5_10_6/0.6)_45%,transparent_75%)]" />
           <div className="relative mx-auto w-full max-w-6xl px-4 text-center">
+            <ServerPreview idea={preview} />
             <h1 className="font-pixel text-[length:clamp(2.25rem,10.5vw,3rem)] font-semibold leading-[1.15] text-white [text-shadow:0_3px_0_rgb(0_0_0/0.9),0_0_28px_rgb(0_0_0/0.9)] sm:text-[length:clamp(2.5rem,min(5.6vw,9vh),4.5rem)]">
               <span className="levite block">
                 Votre serveur{" "}
-                <img src={minecraft.src} alt="Minecraft" className="inline-block h-[1.1em] w-auto align-[-0.3em] drop-shadow-[0_0_10px_rgb(142_229_63/0.55)] sm:h-[0.95em] sm:align-[-0.25em]" />
+                <span className="whitespace-nowrap">
+                  <img src={bloc.src} alt="" className="mr-[0.2em] inline-block h-[0.95em] w-auto align-[-0.15em]" />
+                  Minecraft,
+                </span>
               </span>
               <span className="levite block text-balance text-grass-400" style={{ animationDelay: "-0.6s" }}>prêt en une phrase.</span>
             </h1>
@@ -104,7 +110,7 @@ export default function Home() {
             {error && <p role="alert" className="mt-3 text-sm text-red-400">{error}</p>}
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {Object.entries(IDEAS).map(([name, text]) => (
-                <button key={name} onClick={() => set("prompt", text)} className="rounded-full border border-white/10 px-4 py-1.5 text-sm text-zinc-400 hover:border-grass-500 hover:text-white">{name}</button>
+                <button key={name} onClick={() => { set("prompt", text); setPreview(name); }} className="rounded-full border border-white/10 px-4 py-1.5 text-sm text-zinc-400 hover:border-grass-500 hover:text-white">{name}</button>
               ))}
             </div>
           </div>
