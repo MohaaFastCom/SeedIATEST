@@ -23,7 +23,7 @@ const STEPS = [
   ["Téléchargez", "Récupérez le zip préparé pour vous."],
   ["Jouez", "Déposez-le chez votre hébergeur Paper et démarrez."],
 ];
-const select = "rounded-full border border-white/10 bg-[#0b120c] px-3 py-2 text-sm";
+const select = "rounded-full border border-white/10 bg-[#0b120c] px-4 py-2.5 text-base w-full sm:w-auto sm:text-sm";
 const title = "font-pixel text-4xl leading-tight sm:text-5xl";
 
 export default function Home() {
@@ -62,16 +62,21 @@ export default function Home() {
       <SiteHeader active="creer" />
 
       <main>
-        <section id="creer" className="relative -mt-16 flex min-h-svh items-center overflow-hidden pb-8 pt-20">
+        <section id="creer" className="relative -mt-16 flex min-h-svh items-center overflow-hidden pb-10 pt-24">
           <HeroBackground />
-          <div className="relative mx-auto w-full max-w-4xl px-4 text-center">
-            <h1 className="font-pixel text-[length:clamp(2rem,min(6vw,7.5vh),3.75rem)] leading-tight">Votre serveur Minecraft,<br /><span className="text-grass-400">prêt en une phrase.</span></h1>
-            <p className="mx-auto mt-3 max-w-lg text-lg text-zinc-300">Décrivez-le. SeedAI réunit les plugins, les grades et les réglages dans un seul zip.</p>
+          {/* voile sombre derrière le texte */}
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgb(5_10_6/0.88)_0%,rgb(5_10_6/0.6)_45%,transparent_75%)]" />
+          <div className="relative mx-auto w-full max-w-6xl px-4 text-center">
+            <h1 className="font-pixel text-[length:clamp(2.5rem,11.5vw,3.5rem)] font-semibold leading-[1.1] text-white [text-shadow:0_3px_0_rgb(0_0_0/0.9),0_0_28px_rgb(0_0_0/0.9)] sm:text-[length:clamp(2.75rem,min(6.6vw,10vh),5rem)]">
+              <span className="block text-balance">Votre serveur Minecraft,</span>
+              <span className="block text-balance text-grass-400">prêt en une phrase.</span>
+            </h1>
+            <p className="mx-auto mt-4 max-w-xl text-balance text-lg text-zinc-100 [text-shadow:0_2px_8px_#000] sm:text-xl">Décrivez-le. SeedAI réunit les plugins, les grades et les réglages dans un seul zip.</p>
 
-            <div className="mx-auto mt-6 max-w-3xl rounded-3xl border border-grass-500/30 bg-[#0b120c] p-4 text-left">
+            <div className="mx-auto mt-8 max-w-4xl shadow-2xl shadow-black/60 rounded-3xl border border-grass-500/30 bg-[#0b120c] p-4 text-left">
               <textarea aria-label="Votre idée de serveur" maxLength={2000} value={form.prompt} onChange={(e) => set("prompt", e.target.value)}
-                placeholder={typed} className="min-h-24 w-full resize-none bg-transparent p-2 text-lg outline-none placeholder:text-zinc-500" />
-              <div className="flex flex-wrap items-center gap-2">
+                placeholder={typed} className="min-h-28 w-full sm:min-h-24 resize-none bg-transparent p-2 text-lg outline-none placeholder:text-zinc-500" />
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                 <select aria-label="Version" className={select} value={form.version} onChange={(e) => set("version", e.target.value)}>
                   {["1.21.1", "1.21.4", "1.21.8", "1.21.11", "26.1", "26.2"].map((v) => <option key={v}>{v}</option>)}
                 </select>
@@ -81,8 +86,8 @@ export default function Home() {
                 <select aria-label="Ton du message d'accueil" className={select} value={form.tone} onChange={(e) => set("tone", e.target.value as GenerateRequest["tone"])}>
                   {TONES.map((t) => <option key={t}>{t}</option>)}
                 </select>
-                <input aria-label="Votre pseudo Minecraft" placeholder="Pseudo (admin)" maxLength={16} className={`${select} w-36`} value={form.pseudo} onChange={(e) => set("pseudo", e.target.value.trim())} />
-                <GlowButton onClick={generate} disabled={loading} className="ml-auto">
+                <input aria-label="Votre pseudo Minecraft" placeholder="Pseudo (admin)" maxLength={16} className={`${select} sm:max-w-36`} value={form.pseudo} onChange={(e) => set("pseudo", e.target.value.trim())} />
+                <GlowButton onClick={generate} disabled={loading} className="col-span-2 mt-1 w-full sm:ml-auto sm:mt-0 sm:w-auto">
                   {loading ? "Préparation…" : "Créer mon serveur"}
                 </GlowButton>
               </div>
@@ -98,15 +103,6 @@ export default function Home() {
                 <button key={name} onClick={() => set("prompt", text)} className="rounded-full border border-white/10 px-4 py-1.5 text-sm text-zinc-400 hover:border-grass-500 hover:text-white">{name}</button>
               ))}
             </div>
-          </div>
-
-          <div aria-hidden className="absolute left-[5%] top-80 hidden w-52 -rotate-6 rounded-2xl border border-white/10 bg-[#0b120c] p-4 font-pixel xl:block">
-            <p className="text-yellow-400">[Royaume]</p><p className="text-zinc-300">L'aventure commence !</p>
-          </div>
-          <div aria-hidden className="absolute right-[5%] top-96 hidden w-48 xl:block">
-            {["Admin", "VIP", "Joueur"].map((g, i) => (
-              <div key={g} className="-mt-3 rounded-xl border border-white/10 bg-[#0b120c] px-4 py-3 font-pixel text-yellow-400 shadow-xl" style={{ rotate: `${6 - i * 3}deg` }}>[{g}]</div>
-            ))}
           </div>
         </section>
 
