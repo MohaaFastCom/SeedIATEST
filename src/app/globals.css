@@ -1,5 +1,18 @@
 @import "tailwindcss";
-@theme { --font-sans: var(--font-geist), system-ui, sans-serif; --font-mc: var(--font-vt), monospace; }
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), system-ui, sans-serif;
+  --font-pixel: var(--font-pixel), monospace;
+  --font-mc: var(--font-pixel), monospace;
+  --color-grass-300: #b4f56a;
+  --color-grass-400: #8ee53f;
+  --color-grass-500: #62c92a;
+  --color-grass-800: #2c6a15;
+}
 :root { color-scheme: dark; }
-body { background: #09090b; color: #e4e4e7; }
-:focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }
+html { scroll-behavior: smooth; }
+body { background: #050a06; color: #e8efe6; }
+:focus-visible { outline: 2px solid #8ee53f; outline-offset: 2px; }
+.grid-bg { background-image: linear-gradient(to right, rgb(142 229 63 / 0.07) 1px, transparent 1px); background-size: 96px 100%; }
+.drop { position: absolute; top: -40px; width: 3px; height: 32px; background: linear-gradient(transparent, #8ee53f); animation: fall linear infinite; }
+@keyframes fall { to { transform: translateY(1100px); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .drop { display: none; } }
