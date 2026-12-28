@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { autoInstall, luckPermsFiles } from "@/lib/install";
 import { aiSchema, requestSchema, type GenerateRequest, type SeedPack } from "@/lib/types";
 
 export const maxDuration = 60;
@@ -17,6 +18,8 @@ Règles :
 - permissionsYml : YAML clair (grades, préfixes, héritage, permissions) servant de modèle pour LuckPerms.
 - discordGuide : créer et brancher un webhook, sans jamais inventer d'URL de webhook.
 - velocityToml : uniquement pour Velocity, sinon chaîne vide.
+- ranks : les grades du plus bas au plus haut (le dernier est l'administrateur), color = un code couleur Minecraft (0-9, a-f).
+- Pour PaperMC, choisis de préférence parmi : LuckPerms, EssentialsX, WorldEdit, WorldGuard, GriefPrevention, CoreProtect, Dynmap.
 - warnings : compatibilité avec la version demandée, dépendances, points à vérifier.`;
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
@@ -64,7 +67,7 @@ ${plugins.map((p) => `   - ${p.name} : ${p.officialUrl}`).join("\n")}
 
   const files = [
     { path: "server.properties", content: props },
-    { path: "eula.txt", content: "# Acceptez l'EULA Mojang (https://aka.ms/MinecraftEULA) avant de passer à true.\neula=false\n" },
+    { path: "eula.txt", content: "# Acceptez l'EULA Mojang (https://aka.ms/MinecraftEULA) avant de passer à true.\neula=" + req.acceptEula + "\n" },
     { path: "bukkit.yml", content: ai.bukkitYml },
     { path: "permissions-template.yml", content: ai.permissionsYml },
     { path: "discord-webhook-guide.txt", content: ai.discordGuide },
@@ -72,10 +75,38 @@ ${plugins.map((p) => `   - ${p.name} : ${p.officialUrl}`).join("\n")}
   ];
   if (req.platform === "Velocity" && ai.velocityToml.trim()) files.push({ path: "velocity.toml", content: ai.velocityToml });
 
+  const autoPlugins = req.platform === "PaperMC" ? autoInstall(plugins.map((p) => p.name)) : [];
+  if (autoPlugins.length) {
+    files.push(...luckPermsFiles(ai.ranks));
+    files.find((f) => f.path === "README-SEEDAI.txt")!.content = `SeedAI - installation
+1. Chez l'hébergeur, créez un serveur Paper ${req.version}, démarrez-le une fois puis arrêtez-le.
+2. Envoyez ce zip à la racine du serveur et décompressez-le en remplaçant les fichiers.
+3. Démarrez. Les plugins et les grades sont déjà en place.
+${req.acceptEula ? "" : "Avant de démarrer : lisez l'EULA Mojang et mettez eula=true dans eula.txt si vous l'acceptez.\n"}`;
+  }
+
   return {
+    autoPlugins,
     projectName: ai.projectName, minecraftVersion: req.version, platform: req.platform, summary: ai.summary,
     motd: { formatted, plain: formatted.replace(/§./g, "") }, plugins, files, warnings,
   };
+}
+
+async function addAdmin(pack: SeedPack, pseudo: string) {
+  try {
+    const res = await fetch(`https://api.mojang.com/users/profiles/minecraft/${pseudo}`, { signal: AbortSignal.timeout(4000) });
+    const { id, name } = await res.json();
+    const uuid = String(id).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+    if (uuid.length !== 36) throw new Error("UUID");
+    pack.files.push({ path: "ops.json", content: JSON.stringify([{ uuid, name, level: 4, bypassesPlayerLimit: false }], null, 2) });
+    const admin = pack.files.filter((f) => f.path.includes("/groups/")).at(-1)?.path.split("/").pop()?.replace(".yml", "");
+    if (admin) pack.files.push({
+      path: `plugins/LuckPerms/yaml-storage/users/${uuid}.yml`,
+      content: JSON.stringify({ uuid, name: name.toLowerCase(), "primary-group": admin, parents: [admin] }),
+    });
+  } catch {
+    pack.warnings.push(`Pseudo ${pseudo} introuvable : tapez "op ${pseudo}" dans la console.`);
+  }
 }
 
 export async function POST(request: Request) {
@@ -85,26 +116,35 @@ export async function POST(request: Request) {
   if (!input.success) return fail(input.error.issues[0].message, 400);
 
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [{ role: "user", parts: [{ text: JSON.stringify(input.data) }] }],
-        generationConfig: { responseMimeType: "application/json", responseJsonSchema: jsonSchema },
-      }),
-      signal: AbortSignal.timeout(55_000),
-    });
+    const signal = AbortSignal.timeout(55_000);
+    let res!: Response;
+    // Nouvel essai, puis modèle de secours, quand Gemini est surchargé
+    for (const model of [MODEL, MODEL, "gemini-3.5-flash-lite"]) {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM }] },
+          contents: [{ role: "user", parts: [{ text: JSON.stringify(input.data) }] }],
+          generationConfig: { responseMimeType: "application/json", responseJsonSchema: jsonSchema },
+        }),
+        signal,
+      });
+      if (res.status !== 500 && res.status !== 503) break;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
     if (!res.ok) {
       console.error("Gemini", res.status, await res.text());
       return res.status === 429
         ? fail("Quota Gemini atteint. Réessayez dans une minute.", 429)
-        : fail(`Gemini a refusé la requête (${res.status}). Vérifiez la clé et le modèle.`, 502);
+        : fail(res.status >= 500 ? "Gemini est surchargé. Réessayez dans quelques minutes." : `Gemini a refusé la requête (${res.status}). Vérifiez la clé et le modèle.`, 502);
     }
     const data = await res.json();
     const parts: { text?: string; thought?: boolean }[] = data.candidates?.[0]?.content?.parts ?? [];
     const text = parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("");
-    return NextResponse.json(build(aiSchema.parse(JSON.parse(text)), input.data));
+    const pack = build(aiSchema.parse(JSON.parse(text)), input.data);
+    if (input.data.pseudo) await addAdmin(pack, input.data.pseudo);
+    return NextResponse.json(pack);
   } catch (e) {
     console.error(e);
     if (e instanceof Error && e.name === "TimeoutError") return fail("La génération a pris trop de temps. Réessayez.", 504);

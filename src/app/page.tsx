@@ -7,7 +7,7 @@ const EXAMPLE = "Serveur survie Paper 1.21 pour 8 potes, ambiance médiévale, g
 const field = "w-full rounded-lg border border-zinc-800 bg-[#09090b] p-2";
 
 export default function Home() {
-  const [form, setForm] = useState<GenerateRequest>({ prompt: "", version: "1.21.4", platform: "PaperMC", tone: "Épique" });
+  const [form, setForm] = useState<GenerateRequest>({ prompt: "", version: "1.21.4", platform: "PaperMC", tone: "Épique", pseudo: "", acceptEula: false });
   const [pack, setPack] = useState<SeedPack | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -52,6 +52,13 @@ export default function Home() {
             </select>
           </label>
         </div>
+        <label className="block">Votre pseudo Minecraft (pour être admin, facultatif)
+          <input className={field} maxLength={16} value={form.pseudo} onChange={(e) => set("pseudo", e.target.value.trim())} />
+        </label>
+        <label className="flex gap-2 text-sm">
+          <input type="checkbox" checked={form.acceptEula} onChange={(e) => set("acceptEula", e.target.checked)} />
+          <span>J'ai lu et j'accepte l'<a className="underline" href="https://aka.ms/MinecraftEULA" target="_blank" rel="noreferrer">EULA Minecraft</a></span>
+        </label>
         <button onClick={generate} disabled={loading || form.prompt.trim().length < 15}
           className="w-full rounded-lg bg-orange-500 py-3 font-semibold text-black disabled:opacity-40">
           {loading ? "Génération en cours…" : "Générer avec SeedAI"}
