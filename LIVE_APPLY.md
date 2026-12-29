@@ -24,7 +24,7 @@ Next 16.5.1, React 19.3.1, Zod 4.6.7, Supabase, Gemini. Paper 1.21.4, Java 21, G
 
    (reprendre aussi les autres variables de Vercel ; vérifier le nom exact de la clé anon dans src/lib/supabase.ts)
 3. Site : `npm install` puis `npm run typecheck` puis `npm run dev`
-4. Plugin (JDK 21 + Gradle installés) : `cd plugin` puis `gradle build` → `plugin/build/libs/SeedBridge.jar`
+4. Plugin, sans rien installer : GitHub > Actions > Build plugin > Run workflow, puis télécharger l'artifact `SeedBridge` (zip contenant le .jar). Ou en local (JDK 21 + Gradle installés) : `cd plugin` puis `gradle build` → `plugin/build/libs/SeedBridge.jar`
 5. Serveur : télécharger Paper 1.21.4 (papermc.io), le renommer paper.jar, `java -Xmx2G -jar paper.jar nogui`, mettre `eula=true` dans eula.txt, relancer. Copier SeedBridge.jar (et LuckPerms) dans `plugins/`, redémarrer.
 6. Console : `op TonPseudo`. Rejoindre `localhost`.
 7. http://localhost:3000/dashboard > Live Apply > Générer un code > en jeu `/seed pair CODE`.
