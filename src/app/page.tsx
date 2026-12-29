@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { GlowButton } from "@/components/ui/glow-button";
 import { HeroBackground } from "@/components/HeroBackground";
-import bloc from "@/assets/bloc.webp";
+import LogoVortex from "@/components/LogoVortex";
 import { Faq } from "@/components/Faq";
 import { Steps } from "@/components/Steps";
 import { SeedThinking } from "@/components/SeedThinking";
@@ -75,7 +75,7 @@ export default function Home() {
               <span className="levite block">
                 Votre serveur{" "}
                 <span className="whitespace-nowrap">
-                  <img src={bloc.src} alt="" className="mr-[0.2em] inline-block h-[0.95em] w-auto align-[-0.15em]" />
+                  <LogoVortex className="mr-[0.2em] align-[-0.15em]" />
                   Minecraft,
                 </span>
               </span>
