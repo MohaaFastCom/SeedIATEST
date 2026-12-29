@@ -6,9 +6,10 @@ import { supabase } from "@/lib/supabase";
 import { downloadZip } from "@/lib/zip";
 import type { SeedPack } from "@/lib/types";
 import { line } from "./MotdPreview";
+import { LiveApply } from "./LiveApply";
 
 type Server = { id: string; pack: SeedPack; edits: number };
-const NAV = [["Accueil", "M3 11l9-8 9 8v10H3z"], ["Mes serveurs", "M4 4h16v6H4zM4 14h16v6H4z"], ["Fichiers", "M6 3h8l4 4v14H6z"], ["Réglages", "M4 7h16M4 17h16M9 4v6M15 14v6"]];
+const NAV = [["Accueil", "M3 11l9-8 9 8v10H3z"], ["Mes serveurs", "M4 4h16v6H4zM4 14h16v6H4z"], ["Fichiers", "M6 3h8l4 4v14H6z"], ["Réglages", "M4 7h16M4 17h16M9 4v6M15 14v6"], ["Live Apply", "M13 2L3 14h7l-1 8 10-12h-7z"]];
 const PROPS: [string, string, string[]?][] = [["max-players", "Joueurs maximum"], ["difficulty", "Difficulté", ["peaceful", "easy", "normal", "hard"]], ["gamemode", "Mode de jeu", ["survival", "creative", "adventure", "spectator"]], ["pvp", "PvP", ["true", "false"]], ["white-list", "Liste blanche", ["true", "false"]], ["view-distance", "Distance de vue"]];
 const IDEAS = ["Passe en difficile", "Limite à 50 joueurs", "Ajoute WorldGuard", "Change le MOTD"];
 const card = "rounded-xl border border-zinc-200 bg-white p-4 shadow-sm";
@@ -131,7 +132,7 @@ export function Dashboard() {
         </section>}
         {note && <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">{note}</p>}
 
-        {view === 1 ? <div className="grid gap-4 xl:grid-cols-2">
+        {view === 4 ? <LiveApply /> : view === 1 ? <div className="grid gap-4 xl:grid-cols-2">
           {servers.filter((s) => s.pack.projectName.toLowerCase().includes(query.toLowerCase())).map((s) => <div key={s.id} className={card}>{entry(s)}<p className="mt-2 text-sm text-zinc-500">{s.pack.platform} {s.pack.minecraftVersion}</p></div>)}
           <a href="/#creer" className="grid min-h-28 place-items-center rounded-xl border-2 border-dashed border-zinc-300 font-pixel">+ Créer un serveur</a>
         </div>
