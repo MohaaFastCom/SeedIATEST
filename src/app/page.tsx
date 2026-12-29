@@ -8,6 +8,7 @@ import { GlowButton } from "@/components/ui/glow-button";
 import { HeroBackground } from "@/components/HeroBackground";
 import bloc from "@/assets/bloc.webp";
 import { Faq } from "@/components/Faq";
+import { Steps } from "@/components/Steps";
 import { ServerPreview } from "@/components/ServerPreview";
 import { PLATFORMS, TONES, type GenerateRequest } from "@/lib/types";
 
@@ -21,11 +22,6 @@ const TABS = {
   Grades: "Les grades LuckPerms sont déjà créés avec leurs préfixes colorés. Indiquez votre pseudo et vous êtes admin.",
   Réglages: "server.properties, bukkit.yml et le message d'accueil coloré sont remplis selon votre description.",
 };
-const STEPS = [
-  ["Décrivez", "Écrivez votre idée et choisissez la version."],
-  ["Téléchargez", "Récupérez le zip préparé pour vous."],
-  ["Jouez", "Déposez-le chez votre hébergeur Paper et démarrez."],
-];
 const select = "rounded-full border border-white/10 bg-[#0b120c] px-4 py-2.5 text-base w-full sm:w-auto sm:text-sm";
 const title = "font-pixel text-4xl leading-tight sm:text-5xl";
 
@@ -129,14 +125,7 @@ export default function Home() {
           <p className="mx-auto mt-6 min-h-20 max-w-lg text-lg text-zinc-400">{TABS[tab]}</p>
         </section>
 
-        <section id="etapes" className="mx-auto grid max-w-5xl scroll-mt-20 gap-4 px-4 pb-24 md:grid-cols-3">
-          {STEPS.map(([name, text], i) => (
-            <div key={name} className="rounded-2xl border border-white/10 bg-[#0b120c] p-6">
-              <p className="font-pixel text-3xl text-grass-400">{i + 1}. {name}</p>
-              <p className="mt-3 text-zinc-400">{text}</p>
-            </div>
-          ))}
-        </section>
+        <Steps />
 
         </div>
 
