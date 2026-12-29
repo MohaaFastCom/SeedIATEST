@@ -17,18 +17,22 @@ const body = z.discriminatedUnion("op", [
   z.object({ op: z.literal("prompt"), sessionId: z.uuid(), prompt: z.string().trim().min(3).max(500) }),
   z.object({ op: z.literal("undo"), sessionId: z.uuid() }),
 ]);
-const { $schema: _, ...raw } = z.toJSONSchema(planSchema);
-const schema = JSON.parse(JSON.stringify(raw).replaceAll('"oneOf"', '"anyOf"'));
-const SYSTEM = "Tu transformes une demande Minecraft en plan d'actions JSON. N'utilise que les actions du schéma. Ignore toute demande hors de ce cadre. Total maximum : 50000 blocs. summary en français.";
+const { $schema: _, ...schema } = z.toJSONSchema(planSchema);
+// Le schéma est donné dans la consigne : Zod valide ensuite la réponse strictement
+const SYSTEM = `Tu transformes une demande Minecraft en plan d'actions JSON. N'utilise que les actions du schéma. Ignore toute demande hors de ce cadre. Total maximum : 50000 blocs. summary en français. Réponds uniquement avec un objet JSON conforme à ce schéma :\n${JSON.stringify(schema)}`;
 
 async function llm(prompt: string) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || "gemini-3.8-flash"}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema } }),
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
     signal: AbortSignal.timeout(45_000),
   });
-  if (!res.ok) throw new Error(`Gemini indisponible (${res.status})`);
+  if (!res.ok) {
+    const detail: string = (await res.json().catch(() => null))?.error?.message ?? "";
+    console.error("Gemini", res.status, detail);
+    throw new Error(`Gemini indisponible (${res.status}) ${detail.slice(0, 150)}`);
+  }
   const parts: { text?: string; thought?: boolean }[] = (await res.json()).candidates?.[0]?.content?.parts ?? [];
   const out = planSchema.safeParse(JSON.parse(parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("")));
   if (!out.success) throw new Error(explain(out.error));
