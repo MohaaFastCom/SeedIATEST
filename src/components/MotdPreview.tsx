@@ -5,7 +5,7 @@ const COLORS: Record<string, string> = {
   "8": "#555", "9": "#55f", a: "#5f5", b: "#5ff", c: "#f55", d: "#f5f", e: "#ff5", f: "#fff",
 };
 
-function line(text: string) {
+export function line(text: string) {
   let style: CSSProperties = { color: "#aaa" };
   return text.split(/(§.)/g).map((part, i) => {
     if (part.startsWith("§")) {
