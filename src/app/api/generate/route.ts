@@ -169,6 +169,9 @@ export async function POST(request: Request) {
     if (ok) {
       const pack = await res.clone().json();
       after(() => packReadyEmail(user.email!, user.id, pack.projectName, pack.summary));
+      const { data: saved, error } = await db.from("servers").insert({ user_id: user.id, pack }).select("id").single();
+      if (error) console.error("Serveur non sauvegardé", error.message);
+      return NextResponse.json({ ...pack, id: saved?.id });
     }
     return res;
   } finally {

@@ -39,3 +39,8 @@ end $$;
 
 revoke execute on function consume_credit(uuid), refund_credit(uuid, text), grant_plan(uuid, text, text) from public, anon, authenticated;
 grant execute on function consume_credit(uuid), refund_credit(uuid, text), grant_plan(uuid, text, text) to service_role;
+
+-- Dashboard : serveurs sauvegardés (écriture réservée à l'API)
+create table servers (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade, pack jsonb not null, edits int not null default 0, created_at timestamptz not null default now());
+alter table servers enable row level security;
+create policy lecture_serveurs on servers for select using (auth.uid() = user_id);
