@@ -79,7 +79,7 @@ export default function Home() {
   return (
     <div className="bg-white p-2 sm:p-3">
       <SiteHeader active="creer" />
-      <SeedThinking active={loading} error={!!error} prompt={form.prompt.trim()} target="#seed-logo" onFinished={() => router.push("/pack")} />
+      <SeedThinking active={loading} error={!!error} prompt={form.prompt.trim()} target="#seed-logo" onFinished={() => router.push("/dashboard")} />
 
       <main className="space-y-2 sm:space-y-3">
         <section id="creer" className="relative -mt-16 flex min-h-[calc(100svh-1.5rem)] items-center overflow-hidden rounded-3xl bg-[#050a06] pb-10 pt-24">

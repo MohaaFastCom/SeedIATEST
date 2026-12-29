@@ -1,6 +1,5 @@
-import { Dashboard } from "@/components/Dashboard";
-import { SiteHeader } from "@/components/SiteHeader";
+import { redirect } from "next/navigation";
 
 export default function PackPage() {
-  return <><SiteHeader active="pack" /><main><Dashboard /></main></>;
+  redirect("/dashboard");
 }

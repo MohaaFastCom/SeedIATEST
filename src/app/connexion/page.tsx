@@ -101,6 +101,7 @@ export default function Connexion() {
             {connected ? (
               <>
                 <p className="mt-4 break-all text-sm text-zinc-600">{user}</p>
+                <a href="/dashboard" className="mt-4 block w-full rounded-full bg-grass-400 py-3 text-center font-pixel text-black">Dashboard</a>
                 <button type="button" onClick={() => supabase.auth.signOut()} className="mt-4 w-full rounded-full border border-zinc-300 py-3 font-pixel">Se déconnecter</button>
               </>
             ) : (

@@ -11,7 +11,6 @@ const items = [
   { id: "contenu", label: "Dans le zip", href: "/#contenu", icon: icon("M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10") },
   { id: "etapes", label: "Comment ça marche", href: "/#etapes", icon: icon("M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01") },
   { id: "pricing", label: "Tarifs", href: "/#pricing", icon: icon("M3 12l9-9h9v9l-9 9zM16 8h.01") },
-  { id: "pack", label: "Dashboard", href: "/pack", icon: icon("M12 4v11m-5-4l5 5 5-5M5 20h14") },
 ];
 
 export function SiteHeader({ active }: { active: string }) {

@@ -9,7 +9,7 @@ export async function userFrom(req: Request) {
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-const link = `<p><a href="${process.env.SITE_URL}/pack">Ouvrir « Mon pack »</a></p>`;
+const link = `<p><a href="${process.env.SITE_URL}/dashboard">Ouvrir le dashboard</a></p>`;
 
 async function send(to: string, subject: string, html: string) {
   if (!process.env.RESEND_API_KEY) return;

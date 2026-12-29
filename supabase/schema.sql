@@ -41,6 +41,9 @@ revoke execute on function consume_credit(uuid), refund_credit(uuid, text), gran
 grant execute on function consume_credit(uuid), refund_credit(uuid, text), grant_plan(uuid, text, text) to service_role;
 
 -- Dashboard : serveurs sauvegardés (écriture réservée à l'API)
-create table servers (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade, pack jsonb not null, edits int not null default 0, created_at timestamptz not null default now());
-alter table servers enable row level security;
-create policy lecture_serveurs on servers for select using (auth.uid() = user_id);
+create table if not exists public.servers (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade, pack jsonb not null, edits int not null default 0, created_at timestamptz not null default now());
+alter table public.servers enable row level security;
+drop policy if exists lecture_serveurs on public.servers;
+create policy lecture_serveurs on public.servers for select to authenticated using (auth.uid() = user_id);
+grant select on public.servers to authenticated;
+grant select, insert, update on public.servers to service_role;

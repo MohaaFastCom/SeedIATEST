@@ -10,7 +10,7 @@ const noise = (x: number, y: number) => {
   const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 };
-const LINKS = [["Créer mon serveur", "/#creer"], ["Dans le zip", "/#contenu"], ["Comment ça marche", "/#etapes"], ["Mon pack", "/pack"], ["EULA Minecraft", "https://aka.ms/MinecraftEULA"]];
+const LINKS = [["Créer mon serveur", "/#creer"], ["Dans le zip", "/#contenu"], ["Comment ça marche", "/#etapes"], ["Dashboard", "/dashboard"], ["EULA Minecraft", "https://aka.ms/MinecraftEULA"]];
 
 export function SiteFooter() {
   const ref = useRef<HTMLCanvasElement>(null);

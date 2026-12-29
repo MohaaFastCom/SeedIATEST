@@ -13,6 +13,7 @@ const item = (on: boolean) => `block w-full truncate rounded-lg px-3 py-2 text-l
 
 export function Dashboard() {
   const [servers, setServers] = useState<Server[] | null>(null);
+  const [logged, setLogged] = useState(false);
   const [id, setId] = useState("");
   const [tab, setTab] = useState(0);
   const [path, setPath] = useState("server.properties");
@@ -24,13 +25,19 @@ export function Dashboard() {
   const [password, setPassword] = useState("");
 
   useEffect(() => {
-    supabase.from("servers").select("id,pack,edits").order("created_at", { ascending: false }).then(({ data, error }) => {
-      if (error) setNote("Impossible de charger vos serveurs.");
-      setServers((data as Server[]) ?? []);
-      let last = "";
-      try { last = JSON.parse(sessionStorage.getItem("seedai-pack") ?? "null")?.id ?? ""; } catch {}
-      setId(data?.some((s) => s.id === last) ? last : data?.[0]?.id ?? "");
-    });
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return setServers([]);
+      setLogged(true);
+      const { data, error } = await supabase.from("servers").select("id,pack,edits").order("created_at", { ascending: false });
+      if (error) setNote(`Impossible de charger vos serveurs (${error.code} : ${error.message})`);
+      const list = (data ?? []) as Server[];
+      let local: (SeedPack & { id?: string }) | null = null;
+      try { local = JSON.parse(sessionStorage.getItem("seedai-pack") ?? "null"); } catch {}
+      if (local && (error || !local.id)) list.unshift({ id: "local", pack: local, edits: 0 });
+      setServers(list);
+      setId(list.find((x) => x.id === local?.id)?.id ?? list[0]?.id ?? "");
+    })();
   }, []);
 
   const server = servers?.find((s) => s.id === id);
@@ -70,6 +77,7 @@ export function Dashboard() {
   return (
     <div className="mx-auto grid min-h-screen max-w-7xl items-start gap-4 px-3 py-6 lg:grid-cols-[15rem_1fr]">
       <aside className={`${card} space-y-5`}>
+        <p className="font-pixel text-2xl text-grass-400">Dashboard</p>
         <nav className="space-y-1">{TABS.map((t, i) => <button key={t} onClick={() => setTab(i)} className={item(tab === i)}>{t}</button>)}</nav>
         <div>
           <h2 className="mb-2 font-pixel">Mes serveurs</h2>
@@ -93,7 +101,7 @@ export function Dashboard() {
           <button className={btn} disabled={password.length < 8} onClick={() => account({ password })}>Changer le mot de passe</button>
           <button className="block text-sm text-zinc-400 underline" onClick={async () => { await supabase.auth.signOut(); sessionStorage.removeItem("seedai-pack"); location.href = "/connexion"; }}>Se déconnecter</button>
         </section>
-        : !pack ? <p className={card}>Aucun serveur ici. <a href="/connexion" className="underline">Connectez-vous</a> ou <a href="/#creer" className="underline">créez-en un</a>.</p>
+        : !pack ? <p className={card}>{logged ? <>Aucun serveur pour l’instant. <a href="/#creer" className="underline">Créez-en un</a>.</> : <><a href="/connexion" className="underline">Connectez-vous</a> pour voir vos serveurs.</>}</p>
         : tab === 0 ? <>
           <div className="grid gap-3 sm:grid-cols-3">{[["Plugins", pack.plugins.length], ["Fichiers", pack.files.length], ["Modifications IA", `${server!.edits}/20`]].map(([label, value]) => <div key={label} className={card}><p className="text-sm text-zinc-400">{label}</p><p className="font-pixel text-3xl text-grass-400">{value}</p></div>)}</div>
           <section className={card}><h2 className="mb-2 font-pixel text-xl">Plugins</h2><ul className="divide-y divide-white/10 text-sm">{pack.plugins.map((p) => <li key={p.name} className="py-2"><a href={p.officialUrl} target="_blank" rel="noreferrer" className="underline">{p.name}</a> <span className="text-zinc-400">{p.purpose}</span></li>)}</ul>
@@ -104,7 +112,9 @@ export function Dashboard() {
           <pre className="h-[28rem] min-w-0 overflow-auto whitespace-pre-wrap rounded-xl bg-black p-4 text-xs leading-6">{file?.content}</pre>
         </section>}
 
-        {pack && tab < 2 && <div className="sticky bottom-3 flex gap-2 rounded-2xl border border-grass-500/40 bg-black p-2 shadow-[0_0_30px_-10px_#8ee53f]">
+        {id === "local" && <p className="text-sm text-zinc-400">Ce serveur n’est pas enregistré : la modification par IA est indisponible.</p>}
+
+        {pack && id !== "local" && tab < 2 && <div className="sticky bottom-3 flex gap-2 rounded-2xl border border-grass-500/40 bg-black p-2 shadow-[0_0_30px_-10px_#8ee53f]">
           <input className="min-w-0 flex-1 bg-transparent px-3" aria-label="Demande à l’IA" placeholder="Demandez une modification : « passe en difficile, 50 joueurs »" value={message} maxLength={1000} onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !busy && message.trim().length > 2 && edit()} />
           <button className={btn} disabled={busy || message.trim().length < 3} onClick={edit}>Modifier</button>
         </div>}
