@@ -9,6 +9,8 @@ import { HeroBackground } from "@/components/HeroBackground";
 import LogoVortex from "@/components/LogoVortex";
 import { Faq } from "@/components/Faq";
 import { Pricing } from "@/components/Pricing";
+import { AuthModal } from "@/components/AuthModal";
+import { supabase } from "@/lib/supabase";
 import { Steps } from "@/components/Steps";
 import { SeedThinking } from "@/components/SeedThinking";
 import { ServerPreview } from "@/components/ServerPreview";
@@ -46,23 +48,41 @@ export default function Home() {
     return () => clearInterval(id);
   }, []);
 
-  async function generate() {
-    if (form.prompt.trim().length < 15) return setError("Décrivez votre serveur en 15 caractères minimum.");
+  const [auth, setAuth] = useState(false);
+
+  // Après connexion, relance la génération mise de côté
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      const saved = session && localStorage.getItem("seedai-pending");
+      if (!saved || document.hidden) return; // un seul onglet relance
+      localStorage.removeItem("seedai-pending");
+      const pending: GenerateRequest = JSON.parse(saved);
+      setForm(pending); setAuth(false);
+      setTimeout(() => generate(pending), 0);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  async function generate(input: GenerateRequest = form) {
+    if (input.prompt.trim().length < 15) return setError("Décrivez votre serveur en 15 caractères minimum.");
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) { localStorage.setItem("seedai-pending", JSON.stringify(input)); setAuth(true); return; }
     setLoading(true); setError("");
     try {
-      const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(input) });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) throw new Error(data?.error ?? `Erreur serveur (${res.status}).`);
       sessionStorage.setItem("seedai-pack", JSON.stringify(data));
       setCreated(true); // l'animation se termine, puis on ouvre /pack
     } catch (e) {
       setError(e instanceof Error ? e.message : "Connexion impossible.");
-    } finally { setLoading(false); }
+    } finally { setLoading(false); dispatchEvent(new Event("credits")); }
   }
 
   return (
     <div className="bg-white p-2 sm:p-3">
       <SiteHeader active="creer" />
+      <AuthModal open={auth} onClose={() => { setAuth(false); }} />
       <SeedThinking active={loading} error={!!error} prompt={form.prompt.trim()} target="#seed-logo" onFinished={() => router.push("/pack")} />
 
       <main className="space-y-2 sm:space-y-3">
@@ -98,7 +118,7 @@ export default function Home() {
                   {TONES.map((t) => <option key={t}>{t}</option>)}
                 </select>
                 <input aria-label="Votre pseudo Minecraft" placeholder="Pseudo (admin)" maxLength={16} className={`${select} sm:max-w-36`} value={form.pseudo} onChange={(e) => set("pseudo", e.target.value.trim())} />
-                <GlowButton onClick={generate} disabled={loading || created} className="col-span-2 mt-1 w-full sm:ml-auto sm:mt-0 sm:w-auto">
+                <GlowButton onClick={() => generate()} disabled={loading || created} className="col-span-2 mt-1 w-full sm:ml-auto sm:mt-0 sm:w-auto">
                   {loading ? "Préparation…" : "Créer mon serveur"}
                 </GlowButton>
               </div>

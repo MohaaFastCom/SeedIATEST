@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { admin, userFrom, packReadyEmail } from "@/lib/server";
 import { z } from "zod";
 import { autoInstall, luckPermsFiles } from "@/lib/install";
 import { aiSchema, requestSchema, type GenerateRequest, type SeedPack } from "@/lib/types";
@@ -109,7 +110,7 @@ async function addAdmin(pack: SeedPack, pseudo: string) {
   }
 }
 
-export async function POST(request: Request) {
+async function handleGeneration(request: Request) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return fail("GEMINI_API_KEY n'est pas configurée sur le serveur.", 500);
   const input = requestSchema.safeParse(await request.json().catch(() => null));
@@ -149,5 +150,28 @@ export async function POST(request: Request) {
     console.error(e);
     if (e instanceof Error && e.name === "TimeoutError") return fail("La génération a pris trop de temps. Réessayez.", 504);
     return fail("Réponse de l'IA inexploitable. Relancez la génération.", 502);
+  }
+}
+
+// Connexion, email vérifié et crédit obligatoires ; le crédit est rendu si la génération échoue
+export async function POST(request: Request) {
+  const user = await userFrom(request);
+  const refuse = (error: string, status: number) => NextResponse.json({ error }, { status });
+  if (!user) return refuse("Connectez-vous pour générer.", 401);
+  if (!user.email_confirmed_at) return refuse("Vérifiez votre adresse email avant de générer.", 403);
+  const db = admin();
+  const { data: source } = await db.rpc("consume_credit", { uid: user.id });
+  if (!source) return refuse("Plus de crédit serveur. Voir les tarifs.", 402);
+  let ok = false;
+  try {
+    const res = await handleGeneration(request);
+    ok = res.ok;
+    if (ok) {
+      const pack = await res.clone().json();
+      after(() => packReadyEmail(user.email!, user.id, pack.projectName, pack.summary));
+    }
+    return res;
+  } finally {
+    if (!ok) await db.rpc("refund_credit", { uid: user.id, source });
   }
 }
