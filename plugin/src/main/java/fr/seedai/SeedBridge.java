@@ -12,6 +12,7 @@ import java.util.function.IntConsumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
 import net.luckperms.api.LuckPermsProvider;
+import net.luckperms.api.node.NodeType;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.TileState;
@@ -19,11 +20,20 @@ import org.bukkit.command.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scoreboard.Criteria;
+import org.bukkit.scoreboard.DisplaySlot;
+import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scheduler.BukkitRunnable;
 
 public final class SeedBridge extends JavaPlugin {
     private static final Set<String> MATERIALS = Set.of("STONE", "STONE_BRICKS", "OAK_PLANKS", "SPRUCE_PLANKS", "GLASS", "SANDSTONE", "QUARTZ_BLOCK", "DEEPSLATE_BRICKS");
-    private static final Set<String> RULES = Set.of("keepInventory", "doDaylightCycle", "doWeatherCycle", "mobGriefing", "doMobSpawning", "fallDamage", "randomTickSpeed");
+    // Ancien nom (jusqu'à 1.21.10) et nouveau nom (1.21.11+), sans "_" ni majuscules
+    private static final Map<String, List<String>> RULES = Map.of(
+        "keepInventory", List.of("keepinventory"), "doDaylightCycle", List.of("dodaylightcycle", "advancetime"),
+        "doWeatherCycle", List.of("doweathercycle", "advanceweather"), "mobGriefing", List.of("mobgriefing"),
+        "doMobSpawning", List.of("domobspawning", "spawnmobs"), "fallDamage", List.of("falldamage"),
+        "randomTickSpeed", List.of("randomtickspeed"));
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private CompletableFuture<?> acks = CompletableFuture.completedFuture(null);
     private volatile boolean busy;
@@ -102,6 +112,15 @@ public final class SeedBridge extends JavaPlugin {
         return p;
     }
 
+    @SuppressWarnings({"unchecked", "deprecation", "removal"})
+    private static GameRule<Object> gameRule(String name) {
+        for (GameRule<?> r : GameRule.values()) {
+            String id = r.getName().substring(r.getName().indexOf(':') + 1).replace("_", "").toLowerCase(Locale.ROOT);
+            if (RULES.get(name).contains(id)) return (GameRule<Object>) r;
+        }
+        return null;
+    }
+
     private static void check(boolean ok, String msg) { if (!ok) throw new IllegalArgumentException(msg); }
 
     private void save(YamlConfiguration snap, File file) {
@@ -129,9 +148,10 @@ public final class SeedBridge extends JavaPlugin {
             case "spawn_structure" -> build(a, snap, file, done);
             case "set_gamerule" -> {
                 String name = a.get("rule").getAsString();
-                check(RULES.contains(name), "gamerule interdite");
+                check(RULES.containsKey(name), "gamerule interdite");
                 World w = owner().getWorld();
-                GameRule<Object> rule = (GameRule<Object>) GameRule.getByName(name);
+                GameRule<Object> rule = gameRule(name);
+                check(rule != null, "gamerule indisponible sur cette version");
                 String path = "rules." + w.getName() + "." + name;
                 if (!snap.contains(path)) snap.set(path, w.getGameRuleValue(rule));
                 save(snap, file);
@@ -152,22 +172,54 @@ public final class SeedBridge extends JavaPlugin {
                 LuckPermsProvider.get().getGroupManager().loadGroup(group).whenComplete((existing, err) -> main(() -> {
                     try {
                         check(err == null, "LuckPerms indisponible");
-                        check(existing.isEmpty(), "le grade existe déjà, il n'est pas modifié");
-                        List<String> groups = new ArrayList<>(snap.getStringList("groups"));
-                        groups.add(group);
-                        snap.set("groups", groups);
-                        save(snap, file);
-                        console("lp creategroup " + group);
-                        Bukkit.getScheduler().runTaskLater(this, () -> {
-                            if (!prefix.isEmpty()) console("lp group " + group + " meta setprefix 100 \"" + prefix + "\"");
-                            for (JsonElement perm : a.getAsJsonArray("permissions")) {
-                                String node = perm.getAsString();
-                                if (node.matches("essentials\\.(home|sethome|spawn|tpa|msg|warp|back|kit)")) console("lp group " + group + " permission set " + node + " true");
+                        List<String> run = new ArrayList<>(), revert = new ArrayList<>();
+                        String base = "lp group " + group + " ";
+                        if (!prefix.isEmpty()) {
+                            run.add(base + "meta setprefix 100 \"" + prefix + "\"");
+                            revert.add(base + "meta removeprefix 100");
+                            existing.ifPresent(g -> g.getNodes(NodeType.PREFIX).stream().filter(n -> n.getContexts().isEmpty())
+                                .forEach(n -> revert.add(base + "meta addprefix " + n.getPriority() + " \"" + n.getMetaValue() + "\"")));
+                        }
+                        for (JsonElement el : a.getAsJsonArray("permissions")) {
+                            String perm = el.getAsString();
+                            if (!perm.matches("essentials\\.(home|sethome|spawn|tpa|msg|warp|back|kit)")) continue;
+                            run.add(base + "permission set " + perm + " true");
+                            String undo = base + "permission unset " + perm;
+                            if (existing.isPresent()) {
+                                var old = existing.get().getNodes(NodeType.PERMISSION).stream()
+                                    .filter(n -> n.getPermission().equals(perm) && n.getContexts().isEmpty()).findFirst();
+                                if (old.isPresent()) undo = base + "permission set " + perm + " " + old.get().getValue();
                             }
-                            done.accept(true, "Grade " + group + " créé");
+                            revert.add(undo);
+                        }
+                        // Grade créé par SeedAI : l'annulation le supprime entièrement
+                        List<String> commands = new ArrayList<>(existing.isPresent() ? revert : List.of("lp deletegroup " + group));
+                        commands.addAll(snap.getStringList("commands"));
+                        snap.set("commands", commands);
+                        save(snap, file);
+                        if (existing.isEmpty()) console("lp creategroup " + group);
+                        Bukkit.getScheduler().runTaskLater(this, () -> {
+                            run.forEach(SeedBridge::console);
+                            done.accept(true, "Grade " + group + (existing.isPresent() ? " mis à jour" : " créé"));
                         }, 20L);
                     } catch (Exception e) { done.accept(false, e.getMessage()); }
                 }));
+            }
+            case "create_scoreboard" -> {
+                String stat = a.get("stat").getAsString(), heading = a.get("title").getAsString();
+                check(stat.equals("kills") || stat.equals("deaths"), "statistique interdite");
+                Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+                String name = "seedai_" + stat;
+                check(!snap.contains("objective"), "un seul scoreboard par plan");
+                check(board.getObjective(name) == null, "ce scoreboard existe déjà, fais Undo d'abord");
+                Objective previous = board.getObjective(DisplaySlot.SIDEBAR);
+                snap.set("objective", name);
+                if (previous != null) snap.set("previousSidebar", previous.getName());
+                save(snap, file);
+                Objective obj = board.registerNewObjective(name, stat.equals("kills") ? Criteria.PLAYER_KILL_COUNT : Criteria.DEATH_COUNT, Component.text(heading));
+                obj.setDisplaySlot(DisplaySlot.SIDEBAR);
+                Bukkit.getOnlinePlayers().forEach(p -> obj.getScore(p.getName()).setScore(0));
+                done.accept(true, "Scoreboard affiché à droite de l'écran");
             }
             case "undo_last" -> undo(done);
             default -> done.accept(false, "Action interdite");
@@ -217,9 +269,18 @@ public final class SeedBridge extends JavaPlugin {
             var rules = snap.getConfigurationSection("rules");
             if (rules != null) for (String worldName : rules.getKeys(false)) {
                 World w = Objects.requireNonNull(Bukkit.getWorld(worldName));
-                rules.getConfigurationSection(worldName).getValues(false).forEach((name, v) -> w.setGameRule((GameRule<Object>) GameRule.getByName(name), v));
+                rules.getConfigurationSection(worldName).getValues(false).forEach((name, v) -> w.setGameRule(gameRule(name), v));
             }
             snap.getStringList("groups").forEach(g -> console("lp deletegroup " + g));
+            snap.getStringList("commands").forEach(SeedBridge::console);
+            String objective = snap.getString("objective");
+            if (objective != null) {
+                Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+                Objective obj = board.getObjective(objective);
+                if (obj != null) obj.unregister();
+                Objective previous = board.getObjective(snap.getString("previousSidebar", ""));
+                if (previous != null) previous.setDisplaySlot(DisplaySlot.SIDEBAR);
+            }
             List<String> blocks = snap.getStringList("blocks");
             World world = blocks.isEmpty() ? null : Objects.requireNonNull(Bukkit.getWorld(snap.getString("world")));
             batch(blocks.size(), n -> {
