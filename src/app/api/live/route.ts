@@ -7,6 +7,11 @@ import { planSchema, explain } from "@/lib/live/contract";
 export const maxDuration = 60;
 const DAILY = Number(process.env.LIVE_DAILY_QUOTA) || 30;
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
+const HINTS: Record<string, string> = { "42501": "droits SQL manquants ou mauvaise clé service_role", "42P01": "table absente", PGRST205: "table absente du cache API", PGRST204: "colonne manquante", "23502": "colonne obligatoire non remplie" };
+function dbFail(error: { code?: string; message: string }) {
+  console.error("Live Apply / Supabase :", error.code, error.message);
+  return fail(`Base indisponible (${error.code || "?"} : ${HINTS[error.code ?? ""] ?? "voir les logs Vercel"}).`, 500);
+}
 const body = z.discriminatedUnion("op", [
   z.object({ op: z.literal("pair") }),
   z.object({ op: z.literal("prompt"), sessionId: z.uuid(), prompt: z.string().trim().min(3).max(500) }),
@@ -35,9 +40,11 @@ export async function GET(req: Request) {
   if (!user) return fail("Connectez-vous.", 401);
   const id = new URL(req.url).searchParams.get("sessionId") ?? "";
   const db = admin();
-  const { data: s } = await db.from("live_sessions").select().eq("id", id).eq("user_id", user.id).maybeSingle();
+  const { data: s, error } = await db.from("live_sessions").select().eq("id", id).eq("user_id", user.id).maybeSingle();
+  if (error && error.code !== "22P02") return dbFail(error);
   if (!s) return fail("Session inconnue.", 404);
-  const { data: tasks } = await db.from("live_tasks").select("id,prompt,plan,status,results").eq("session_id", id).order("created_at", { ascending: false }).limit(1);
+  const { data: tasks, error: tasksError } = await db.from("live_tasks").select("id,prompt,plan,status,results").eq("session_id", id).order("created_at", { ascending: false }).limit(1);
+  if (tasksError) return dbFail(tasksError);
   return NextResponse.json({ paired: !!s.token_hash, online: !!s.seen_at && Date.now() - Date.parse(s.seen_at) < 10_000, task: tasks?.[0] ?? null });
 }
 
@@ -54,22 +61,25 @@ export async function POST(req: Request) {
     if ((count ?? 0) >= 20) return fail("Trop de codes aujourd'hui.", 429);
     const code = Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)]).join("");
     const { data, error } = await db.from("live_sessions").insert({ user_id: user.id, code }).select("id").single();
-    return error ? fail("Base indisponible (live.sql exécuté ?).", 500) : NextResponse.json({ sessionId: data.id, code });
+    return error ? dbFail(error) : NextResponse.json({ sessionId: data.id, code });
   }
-  const { data: s } = await db.from("live_sessions").select("token_hash").eq("id", b.sessionId).eq("user_id", user.id).maybeSingle();
+  const { data: s, error: sessionError } = await db.from("live_sessions").select("token_hash").eq("id", b.sessionId).eq("user_id", user.id).maybeSingle();
+  if (sessionError) return dbFail(sessionError);
   if (!s?.token_hash) return fail("Serveur non appairé.", 409);
   const row = { session_id: b.sessionId, user_id: user.id };
   if (b.op === "undo") {
-    await db.from("live_tasks").insert({ ...row, plan: { summary: "Annulation", actions: [{ type: "undo_last" }] } });
-    return NextResponse.json({ ok: true });
+    const { error } = await db.from("live_tasks").insert({ ...row, plan: { summary: "Annulation", actions: [{ type: "undo_last" }] } });
+    return error ? dbFail(error) : NextResponse.json({ ok: true });
   }
   // La ligne est insérée avant de compter : les requêtes parallèles ne contournent pas le quota
-  const { data: task } = await db.from("live_tasks").insert({ ...row, prompt: b.prompt, status: "generating", plan: { summary: "", actions: [] } }).select("id").single();
-  if (!task) return fail("Base indisponible.", 500);
-  const used = async (ms: number) => (await db.from("live_tasks").select("id", { count: "exact", head: true }).eq("user_id", user.id).not("prompt", "is", null).gt("created_at", since(ms))).count ?? 0;
-  if ((await used(10_000)) > 1 || (await used(86_400_000)) > DAILY) {
+  const { data: task, error: insertError } = await db.from("live_tasks").insert({ ...row, prompt: b.prompt, status: "generating", plan: { summary: "", actions: [] } }).select("id").single();
+  if (insertError) return dbFail(insertError);
+  const used = (ms: number) => db.from("live_tasks").select("id", { count: "exact", head: true }).eq("user_id", user.id).not("prompt", "is", null).gt("created_at", since(ms));
+  const [burst, day] = await Promise.all([used(10_000), used(86_400_000)]);
+  const countError = burst.error ?? day.error;
+  if (countError || (burst.count ?? 0) > 1 || (day.count ?? 0) > DAILY) {
     await db.from("live_tasks").delete().eq("id", task.id);
-    return fail(`Limite atteinte : 1 requête / 10 s, ${DAILY} / jour.`, 429);
+    return countError ? dbFail(countError) : fail(`Limite atteinte : 1 requête / 10 s, ${DAILY} / jour.`, 429);
   }
   try {
     await db.from("live_tasks").update({ plan: await llm(b.prompt), status: "pending" }).eq("id", task.id);
