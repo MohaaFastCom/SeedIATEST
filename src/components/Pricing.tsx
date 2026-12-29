@@ -1,5 +1,6 @@
 "use client";
 import { useState, type PointerEvent } from "react";
+import { startCheckout } from "@/lib/checkout";
 import { GlowButton } from "./ui/glow-button";
 
 export type PlanId = "decouverte" | "pack" | "pro";
@@ -39,7 +40,8 @@ export function Pricing({ onSelectPlan, defaultPlanId = "pack" }: { onSelectPlan
   function choose(id: PlanId) {
     setSelected(id);
     onSelectPlan?.(id);
-    setNotice(id !== "decouverte" && !onSelectPlan ? "Le paiement ouvre bientôt." : "");
+    setNotice("");
+    if (id !== "decouverte" && !onSelectPlan) startCheckout(id).then(setNotice);
     if (id === "decouverte") document.getElementById("creer")?.scrollIntoView();
   }
 
@@ -84,7 +86,7 @@ export function Pricing({ onSelectPlan, defaultPlanId = "pack" }: { onSelectPlan
         })}
       </ul>
       <p role="status" className="mt-4 min-h-6 text-sm text-grass-300">{notice}</p>
-      <p className="mt-2 text-sm text-zinc-400">Paiement par CB, Apple Pay, etc. via Stripe ou LemonSqueezy. Sans engagement sur l’abonnement Pro.</p>
+      <p className="mt-2 text-sm text-zinc-400">Paiement par CB, Apple Pay, etc. via Stripe. Sans engagement sur l’abonnement Pro.</p>
       <div className="mx-auto mt-12 max-w-2xl space-y-2 text-left">
         {FAQ.map(([q, a]) => (
           <details key={q} className="group rounded-2xl border border-white/10 bg-[#0b120c] px-5">

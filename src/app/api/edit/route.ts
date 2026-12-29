@@ -29,7 +29,10 @@ export async function POST(req: Request) {
     if (error) return fail("Sauvegarde impossible.", 500);
     return NextResponse.json({ pack, reply: "Réglages enregistrés.", changed: [f.path] });
   }
-  if (row.edits >= 20) return fail("Limite de 20 modifications atteinte pour ce serveur.", 429);
+  const { data: profile } = await db.from("profiles").select("pro_until").eq("id", user.id).single();
+  const pro = profile?.pro_until && new Date(profile.pro_until) > new Date();
+  // Pro : illimité. Sinon : 3 retouches IA par pack pendant 48 h
+  if (!pro && (row.edits >= 3 || Date.now() - Date.parse(row.created_at) > 48 * 3600_000)) return fail("Limite atteinte : 3 retouches IA pendant 48 h. SeedAI Pro les rend illimitées.", 403);
   const pack = row.pack as SeedPack;
   try {
     const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";

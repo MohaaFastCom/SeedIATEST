@@ -1,4 +1,5 @@
 "use client";
+import { startCheckout } from "@/lib/checkout";
 import { useEffect, useState, type FormEvent } from "react";
 import bloc from "@/assets/bloc.webp";
 import { supabase } from "@/lib/supabase";
@@ -106,6 +107,7 @@ export function Dashboard() {
         {NAV.map(([label, d], i) => <button key={label} onClick={() => setView(i)} className={`flex items-center gap-3 rounded-lg px-3 py-2 font-medium ${view === i ? "bg-white/10 text-white" : "hover:bg-white/5"} ${i === 3 ? "lg:mt-auto" : ""}`}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d={d} /></svg>{label}</button>)}
         <div className="mt-2 rounded-xl bg-gradient-to-b from-transparent to-grass-800 p-3">
           <p className="truncate text-xs text-zinc-400">{user}</p><p className="my-1 font-semibold text-white">{credits}</p>
+          {credits.includes("Pro") && <button type="button" className="text-xs text-zinc-400 underline" onClick={() => startCheckout("pro").then((m) => m && alert(m))}>Gérer mon abonnement</button>}
           <a href="/#pricing" className="block rounded-full bg-white py-2 text-center font-semibold text-black">Voir les offres</a>
         </div>
       </aside>
@@ -122,7 +124,7 @@ export function Dashboard() {
           <h2 className="font-pixel text-2xl">✦ Que voulez-vous changer ?</h2>
           <form className="mt-3 rounded-2xl border border-zinc-300 p-2 shadow-md focus-within:border-grass-500" onSubmit={(e) => { e.preventDefault(); send({ message }); }}>
             <textarea rows={2} maxLength={1000} className="w-full resize-none bg-transparent p-2 text-left outline-none" aria-label="Demande à l’IA" placeholder="Décrivez la modification à l’IA…" value={message} onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
-            <div className="flex items-center justify-between gap-2"><span className="px-2 text-xs text-zinc-500">{server && id !== "local" ? `${server.edits}/20 modifications` : "Disponible sur un serveur enregistré"}</span>
+            <div className="flex items-center justify-between gap-2"><span className="px-2 text-xs text-zinc-500">{server && id !== "local" ? credits.includes("Pro") ? `${server.edits} modifications (illimité)` : `${server.edits}/3 modifications (48 h)` : "Disponible sur un serveur enregistré"}</span>
               <button className={dark} disabled={busy || !server || id === "local" || message.trim().length < 3}>{busy ? "Réflexion…" : "Envoyer ↑"}</button></div>
           </form>
           <div className="mt-3 flex flex-wrap justify-center gap-2">{IDEAS.map((t) => <button key={t} onClick={() => setMessage(t)} className="rounded-full border border-zinc-200 px-3 py-1 text-sm text-zinc-600 hover:bg-zinc-100">{t}</button>)}</div>
