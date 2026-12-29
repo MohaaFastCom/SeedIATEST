@@ -24,8 +24,8 @@ export function SiteHeader({ active }: { active: string }) {
           <span className="hidden sm:inline">Seed<span className="text-grass-400">AI</span></span>
         </a>
         <Nav items={items} activeId={active} onNavigate={(i, e) => { e.preventDefault(); router.push(i.href); }} />
-        <Account />
         <GlowButton className="text-sm max-md:hidden" onClick={() => router.push("/#creer")}>Tester gratuitement</GlowButton>
+        <Account />
       </div>
     </header>
   );

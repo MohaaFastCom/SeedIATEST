@@ -37,3 +37,8 @@ body { background: #050a06; color: #e8efe6; }
 .halo { position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none; background: conic-gradient(from var(--a), transparent 55%, #62c92a, #b4f56a, transparent); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: tour 6s linear infinite; }
 @keyframes tour { to { --a: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .halo { animation: none; } }
+
+/* Connexion : barre de progression des aperçus */
+.barre { animation: barre 5s linear forwards; }
+@keyframes barre { from { width: 0; } to { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .barre { animation: none; } }

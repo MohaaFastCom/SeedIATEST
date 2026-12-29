@@ -9,7 +9,6 @@ import { HeroBackground } from "@/components/HeroBackground";
 import LogoVortex from "@/components/LogoVortex";
 import { Faq } from "@/components/Faq";
 import { Pricing } from "@/components/Pricing";
-import { AuthModal } from "@/components/AuthModal";
 import { supabase } from "@/lib/supabase";
 import { Steps } from "@/components/Steps";
 import { SeedThinking } from "@/components/SeedThinking";
@@ -48,8 +47,6 @@ export default function Home() {
     return () => clearInterval(id);
   }, []);
 
-  const [auth, setAuth] = useState(false);
-
   // Après connexion, relance la génération mise de côté
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -57,7 +54,7 @@ export default function Home() {
       if (!saved || document.hidden) return; // un seul onglet relance
       localStorage.removeItem("seedai-pending");
       const pending: GenerateRequest = JSON.parse(saved);
-      setForm(pending); setAuth(false);
+      setForm(pending);
       setTimeout(() => generate(pending), 0);
     });
     return () => data.subscription.unsubscribe();
@@ -66,7 +63,7 @@ export default function Home() {
   async function generate(input: GenerateRequest = form) {
     if (input.prompt.trim().length < 15) return setError("Décrivez votre serveur en 15 caractères minimum.");
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { localStorage.setItem("seedai-pending", JSON.stringify(input)); setAuth(true); return; }
+    if (!session) { localStorage.setItem("seedai-pending", JSON.stringify(input)); router.push("/connexion"); return; }
     setLoading(true); setError("");
     try {
       const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(input) });
@@ -82,7 +79,6 @@ export default function Home() {
   return (
     <div className="bg-white p-2 sm:p-3">
       <SiteHeader active="creer" />
-      <AuthModal open={auth} onClose={() => { setAuth(false); }} />
       <SeedThinking active={loading} error={!!error} prompt={form.prompt.trim()} target="#seed-logo" onFinished={() => router.push("/pack")} />
 
       <main className="space-y-2 sm:space-y-3">

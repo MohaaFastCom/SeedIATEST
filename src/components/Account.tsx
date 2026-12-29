@@ -18,6 +18,10 @@ export function Account() {
     addEventListener("credits", load);
     return () => { data.subscription.unsubscribe(); removeEventListener("credits", load); };
   }, []);
-  if (!label) return null;
-  return <button type="button" title="Crédits serveur restants. Cliquer pour se déconnecter." onClick={() => supabase.auth.signOut()} className="whitespace-nowrap rounded-full border border-[#22c55e]/40 px-3 py-1 text-xs text-[#4ade80]">{label}</button>;
+  return (
+    <a href="/connexion" aria-label={label ? `Mon compte, ${label}` : "Se connecter"} title={label ? "Mon compte" : "Se connecter"} className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-black px-3 text-xs text-[#4ade80] hover:border-[#22c55e]">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
+      {label && <span className="max-md:hidden">{label}</span>}
+    </a>
+  );
 }
