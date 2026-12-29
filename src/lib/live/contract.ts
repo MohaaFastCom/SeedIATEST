@@ -8,12 +8,13 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.enum(["set_gamerule"]), rule: z.enum(["keepInventory", "doDaylightCycle", "doWeatherCycle", "mobGriefing", "doMobSpawning", "fallDamage", "randomTickSpeed"]), value: z.union([z.boolean(), z.int().min(0).max(100)]) }),
   z.strictObject({ type: z.enum(["configure_luckperms_group"]), group: z.string().regex(/^[a-z0-9_]{1,24}$/, "Nom de groupe invalide"), prefix: z.string().regex(/^[\p{L}\p{N} \[\]&+*_-]{0,24}$/u, "Préfixe invalide"), permissions: z.array(z.enum(PERMS)).max(8) }),
   z.strictObject({ type: z.enum(["send_title"]), title: z.string().min(1).max(40), subtitle: z.string().max(60) }),
+  z.strictObject({ type: z.enum(["create_scoreboard"]), title: z.string().min(1).max(32), stat: z.enum(["kills", "deaths"]) }),
   z.strictObject({ type: z.enum(["undo_last"]) }),
 ]).superRefine((a, ctx) => {
   if (a.type === "set_gamerule" && (typeof a.value === "number") !== (a.rule === "randomTickSpeed"))
     ctx.addIssue({ code: "custom", path: ["value"], message: "Type de valeur incorrect pour cette gamerule" });
 });
-export const planSchema = z.strictObject({ summary: z.string().max(200), actions: z.array(actionSchema).min(1).max(8) })
+export const planSchema = z.strictObject({ summary: z.string().max(200), actions: z.array(actionSchema).min(1, "Demande non prise en charge. Possible : construction, gamerule, grade, titre, scoreboard kills ou morts").max(8) })
   .refine((p) => p.actions.reduce((n, a) => n + (a.type === "spawn_structure" ? a.width * a.height * a.depth : 0), 0) <= MAX_BLOCKS, `Plus de ${MAX_BLOCKS} blocs demandés`)
   .refine((p) => p.actions.length === 1 || p.actions.every((a) => a.type !== "undo_last"), "undo_last doit être la seule action");
 export type Action = z.infer<typeof actionSchema>;
@@ -22,4 +23,5 @@ export const label = (a: Action) =>
   a.type === "spawn_structure" ? `Construire ${a.structure} ${a.width}×${a.height}×${a.depth} en ${a.material}`
   : a.type === "set_gamerule" ? `Gamerule ${a.rule} = ${a.value}`
   : a.type === "configure_luckperms_group" ? `Grade ${a.group}`
+  : a.type === "create_scoreboard" ? `Scoreboard « ${a.title} » (${a.stat === "kills" ? "kills" : "morts"})`
   : a.type === "send_title" ? `Titre « ${a.title} »` : "Annuler la dernière opération";
