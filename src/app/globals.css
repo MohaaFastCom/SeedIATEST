@@ -31,3 +31,9 @@ body { background: #050a06; color: #e8efe6; }
 @keyframes flotte { 50% { translate: 0 -10px; } }
 @keyframes ombre { 50% { scale: 0.82 1; opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .flotte, .ombre { animation: none; } }
+
+/* Tarifs : lumière qui court autour de l'offre mise en avant */
+@property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.halo { position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none; background: conic-gradient(from var(--a), transparent 55%, #62c92a, #b4f56a, transparent); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: tour 6s linear infinite; }
+@keyframes tour { to { --a: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .halo { animation: none; } }

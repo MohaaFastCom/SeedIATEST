@@ -8,6 +8,7 @@ import { GlowButton } from "@/components/ui/glow-button";
 import { HeroBackground } from "@/components/HeroBackground";
 import LogoVortex from "@/components/LogoVortex";
 import { Faq } from "@/components/Faq";
+import { Pricing } from "@/components/Pricing";
 import { Steps } from "@/components/Steps";
 import { SeedThinking } from "@/components/SeedThinking";
 import { ServerPreview } from "@/components/ServerPreview";
@@ -130,6 +131,8 @@ export default function Home() {
         <Steps />
 
         </div>
+
+        <Pricing />
 
         <Faq />
       </main>
