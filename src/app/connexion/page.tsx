@@ -66,9 +66,9 @@ export default function Connexion() {
       <div className="relative flex min-h-[calc(100svh-1.5rem)] flex-col overflow-hidden rounded-3xl bg-[#050a06] p-3">
         <HeroBackground />
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[#050a06]/45" />
-        <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between rounded-full bg-zinc-100/95 py-2 pl-5 pr-2 text-zinc-900">
-          <a href="/" className="flex items-center gap-2 font-pixel text-2xl"><img src={cube.src} alt="" className="size-9" />SeedAI</a>
-          <a href="/" className="rounded-full bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white">← Retour au site</a>
+        <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between rounded-full border border-white/10 bg-[#0b120c]/95 py-2 pl-5 pr-2 text-white">
+          <a href="/" className="flex items-center gap-2 font-pixel text-2xl"><img src={cube.src} alt="" className="size-9" /><span>Seed<span className="text-grass-400">AI</span></span></a>
+          <a href="/" className="rounded-full border border-white/15 bg-black px-4 py-2.5 text-sm font-semibold text-white hover:border-grass-400">← Retour au site</a>
         </header>
 
         <main className="relative mx-auto grid w-full max-w-5xl flex-1 items-center gap-10 py-10 lg:grid-cols-[1fr_24rem]">
@@ -97,7 +97,7 @@ export default function Connexion() {
 
           <section className="mx-auto w-full max-w-sm rounded-3xl bg-white p-6 text-zinc-900 shadow-2xl shadow-black/60">
             <p className="inline-block rounded-full bg-[#eef6ea] px-3 py-1 text-xs text-zinc-600">Pour continuer vers votre espace SeedAI</p>
-            <h2 className="mt-4 font-pixel text-3xl">{connected ? "Vous êtes" : mode === "signup" ? "Créez votre" : mode === "reset" ? "Nouveau" : "Content de vous"} <span className="cadre bg-grass-800 text-white">{connected ? "connecté" : mode === "signup" ? "compte" : mode === "reset" ? "mot de passe" : "revoir"}</span></h2>
+            <h2 className="mt-4 font-pixel text-3xl">{connected ? "Vous êtes" : mode === "signup" ? "Créez votre" : mode === "reset" ? "Nouveau" : "Content de vous"} <span className="cadre cadre-plein text-white">{connected ? "connecté" : mode === "signup" ? "compte" : mode === "reset" ? "mot de passe" : "revoir"}</span></h2>
             {connected ? (
               <>
                 <p className="mt-4 break-all text-sm text-zinc-600">{user}</p>

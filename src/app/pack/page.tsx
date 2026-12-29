@@ -13,7 +13,7 @@ export default function PackPage() {
   return (
     <>
       <SiteHeader active="pack" />
-      <main className="mx-auto max-w-4xl px-4 py-12">
+      <main className="mx-auto min-h-screen max-w-6xl px-3 py-8">
         {pack && <PackResult pack={pack} />}
         {pack === null && <div className="py-24 text-center">
           <h1 className="font-pixel text-4xl">Aucun pack pour l'instant.</h1>

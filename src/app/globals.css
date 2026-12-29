@@ -18,7 +18,20 @@ body { background: #050a06; color: #e8efe6; }
 .levite { animation: levite 5s ease-in-out infinite; }
 @keyframes levite { 50% { translate: 0 -6px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .drop { display: none; } .levite { animation: none; } }
-.cadre { display: inline-block; border: 3px dashed #62c92a; border-radius: .3em; padding: 0 .2em; rotate: -1.5deg; }
+.cadre {
+  --h: linear-gradient(90deg, #8ee53f 60%, transparent 0);
+  --v: linear-gradient(0deg, #8ee53f 60%, transparent 0);
+  display: inline-block; border-radius: .3em; padding: .05em .25em; rotate: -1.5deg;
+  background-color: rgb(44 106 21 / .4);
+  background-image: var(--h), var(--h), var(--v), var(--v);
+  background-size: 30px 4px, 30px 4px, 4px 30px, 4px 30px;
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  animation: fourmis 1.2s linear infinite;
+}
+.cadre-plein { background-color: #2c6a15; }
+@keyframes fourmis { to { background-position: 30px 0, -30px 100%, 0 -30px, 100% 30px; } }
+@media (prefers-reduced-motion: reduce) { .cadre { animation: none; } }
 
 /* Cartes des étapes : fond vert lumineux, vidéo en lévitation */
 .carte-verte {
