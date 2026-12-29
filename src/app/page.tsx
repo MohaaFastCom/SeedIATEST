@@ -9,6 +9,7 @@ import { HeroBackground } from "@/components/HeroBackground";
 import bloc from "@/assets/bloc.webp";
 import { Faq } from "@/components/Faq";
 import { Steps } from "@/components/Steps";
+import { SeedThinking } from "@/components/SeedThinking";
 import { ServerPreview } from "@/components/ServerPreview";
 import { PLATFORMS, TONES, type GenerateRequest } from "@/lib/types";
 
@@ -30,6 +31,7 @@ export default function Home() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [created, setCreated] = useState(false);
   const [typed, setTyped] = useState("");
   const [tab, setTab] = useState<keyof typeof TABS>("Plugins");
   const [preview, setPreview] = useState("Survie médiévale");
@@ -51,7 +53,7 @@ export default function Home() {
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) throw new Error(data?.error ?? `Erreur serveur (${res.status}).`);
       sessionStorage.setItem("seedai-pack", JSON.stringify(data));
-      router.push("/pack");
+      setCreated(true); // l'animation se termine, puis on ouvre /pack
     } catch (e) {
       setError(e instanceof Error ? e.message : "Connexion impossible.");
     } finally { setLoading(false); }
@@ -60,6 +62,7 @@ export default function Home() {
   return (
     <div className="bg-white p-2 sm:p-3">
       <SiteHeader active="creer" />
+      <SeedThinking active={loading} error={!!error} prompt={form.prompt.trim()} target="#seed-logo" onFinished={() => router.push("/pack")} />
 
       <main className="space-y-2 sm:space-y-3">
         <section id="creer" className="relative -mt-16 flex min-h-[calc(100svh-1.5rem)] items-center overflow-hidden rounded-3xl bg-[#050a06] pb-10 pt-24">
@@ -94,7 +97,7 @@ export default function Home() {
                   {TONES.map((t) => <option key={t}>{t}</option>)}
                 </select>
                 <input aria-label="Votre pseudo Minecraft" placeholder="Pseudo (admin)" maxLength={16} className={`${select} sm:max-w-36`} value={form.pseudo} onChange={(e) => set("pseudo", e.target.value.trim())} />
-                <GlowButton onClick={generate} disabled={loading} className="col-span-2 mt-1 w-full sm:ml-auto sm:mt-0 sm:w-auto">
+                <GlowButton onClick={generate} disabled={loading || created} className="col-span-2 mt-1 w-full sm:ml-auto sm:mt-0 sm:w-auto">
                   {loading ? "Préparation…" : "Créer mon serveur"}
                 </GlowButton>
               </div>
@@ -103,7 +106,6 @@ export default function Home() {
                 <span>J'ai lu et j'accepte l'<a className="underline" href="https://aka.ms/MinecraftEULA" target="_blank" rel="noreferrer">EULA Minecraft</a></span>
               </label>
             </div>
-            {loading && <p role="status" className="mt-3 animate-pulse text-sm text-grass-300">Cela peut prendre jusqu'à une minute.</p>}
             {error && <p role="alert" className="mt-3 text-sm text-red-400">{error}</p>}
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {Object.entries(IDEAS).map(([name, text]) => (
