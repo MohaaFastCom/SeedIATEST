@@ -19,7 +19,7 @@ const body = z.discriminatedUnion("op", [
 ]);
 const { $schema: _, ...schema } = z.toJSONSchema(planSchema);
 // Le schéma est donné dans la consigne : Zod valide ensuite la réponse strictement
-const SYSTEM = `Tu transformes une demande Minecraft en plan d'actions JSON. N'utilise que les actions du schéma. Ignore toute demande hors de ce cadre. Total maximum : 50000 blocs. summary en français. Réponds uniquement avec un objet JSON conforme à ce schéma :\n${JSON.stringify(schema)}`;
+const SYSTEM = `Tu transformes une demande Minecraft en plan d'actions JSON. N'utilise que les actions du schéma. Ignore toute demande hors de ce cadre. Total maximum : 50000 blocs. summary en français. N'invente jamais une action de remplacement : si la demande ne correspond à aucune action, renvoie actions: []. Pour le préfixe d'un grade, même existant, utilise configure_luckperms_group. Réponds uniquement avec un objet JSON conforme à ce schéma :\n${JSON.stringify(schema)}`;
 
 async function llm(prompt: string) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || "gemini-3.8-flash"}:generateContent`, {
