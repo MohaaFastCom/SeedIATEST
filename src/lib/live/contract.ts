@@ -13,7 +13,8 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.enum(["configure_luckperms_group"]), group: z.string().regex(/^[a-z0-9_]{1,24}$/, "Nom de groupe invalide"), prefix: z.string().regex(/^[\p{L}\p{N} \[\]&+*_-]{0,24}$/u, "Préfixe invalide"), permissions: z.array(z.enum(PERMS)).max(8) }),
   z.strictObject({ type: z.enum(["send_title"]), title: z.string().min(1).max(40), subtitle: z.string().max(60) }),
   z.strictObject({ type: z.enum(["build_custom"]), name: z.string().max(40), parts: z.array(part).min(1).max(400) }),
-  z.strictObject({ type: z.enum(["build_template"]), template: z.enum(["lobby", "arena", "house", "castle"]), theme: z.enum(["quartz", "medieval", "dark", "desert"]), size: z.int().min(9).max(41), extra: z.array(part).max(40) }),
+  z.strictObject({ type: z.enum(["build_template"]), template: z.enum(["lobby", "arena", "house", "castle"]), theme: z.enum(["quartz", "medieval", "dark", "desert"]), size: z.int().min(9).max(41), palette: z.array(z.enum(BLOCKS)).max(7), center: z.enum(["auto", "fountain", "monument", "tree", "crystal"]), roof: z.enum(["auto", "halo", "dome", "open"]), floor: z.enum(["auto", "rings", "rays", "checker"]), extra: z.array(part).max(40) }),
+  z.strictObject({ type: z.enum(["create_game_menu"]), title: z.string().min(1).max(32), itemName: z.string().min(1).max(32), games: z.array(z.strictObject({ mode: z.enum(["parkour", "tntrun", "spleef"]), name: z.string().min(1).max(32), description: z.string().max(60), block: z.enum(BLOCKS), size: z.int().min(8).max(30) })).min(1).max(7) }),
   z.strictObject({ type: z.enum(["set_sidebar"]), title: z.string().max(32), lines: lines(15, 64).min(1) }),
   z.strictObject({ type: z.enum(["set_tablist"]), header: lines(4, 64), footer: lines(4, 64), nameFormat: z.string().max(48) }),
   z.strictObject({ type: z.enum(["undo_last"]) }),
@@ -33,4 +34,5 @@ export const label = (a: Action) =>
   : a.type === "build_custom" ? `Construire ${a.name} (${a.parts.length} éléments)`
   : a.type === "set_sidebar" ? `Scoreboard « ${a.title} »`
   : a.type === "set_tablist" ? "TAB personnalisé"
+  : a.type === "create_game_menu" ? `Menu « ${a.title} » : ${a.games.map((g) => g.name).join(", ")}`
   : a.type === "send_title" ? `Titre « ${a.title} »` : "Annuler la dernière opération";
