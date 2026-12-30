@@ -38,12 +38,14 @@ public final class SeedBridge extends JavaPlugin {
     private CompletableFuture<?> acks = CompletableFuture.completedFuture(null);
     private volatile boolean busy;
     private Hud hud;
-    private Games games;
+    Games games;
+    Pvp pvp;
 
     @Override public void onEnable() {
         saveDefaultConfig();
         hud = new Hud(this);
         games = new Games(this);
+        pvp = new Pvp(this);
         new File(getDataFolder(), "snapshots").mkdirs();
         Bukkit.getScheduler().runTaskTimer(this, this::poll, 40L, 40L);
     }
@@ -109,6 +111,14 @@ public final class SeedBridge extends JavaPlugin {
         };
         try { apply(actions.get(i).getAsJsonObject(), snap, file, done); }
         catch (Exception e) { done.accept(false, "Erreur : " + e.getMessage()); }
+    }
+
+    /** Un nouvel emplacement à chaque appel, à 400 blocs des précédents. */
+    Location skySlot(World world) {
+        int n = getConfig().getInt("sky.next");
+        getConfig().set("sky.next", n + 1);
+        saveConfig();
+        return new Location(world, 1000 + (n % 10) * 400, Math.min(200, world.getMaxHeight() - 60), 1000 + (n / 10) * 400);
     }
 
     private Player owner() {
@@ -310,12 +320,19 @@ public final class SeedBridge extends JavaPlugin {
         check(!snap.contains("blocks"), "une seule structure par plan");
         Location o = owner().getLocation().getBlock().getLocation().add(3, -1, 3);
         World world = o.getWorld();
+        int width = cells.keySet().stream().mapToInt(c -> c.get(0)).max().orElse(0) + 1;
+        boolean sky = width >= 25;
+        if (sky) {
+            snap.set("return", owner().getLocation());
+            o = skySlot(world);
+        }
+        Location origin = o;
         List<Block> blocks = new ArrayList<>();
         List<Material> wanted = new ArrayList<>();
         cells.forEach((at, material) -> {
-            int y = o.getBlockY() + at.get(1);
+            int y = origin.getBlockY() + at.get(1);
             check(y >= world.getMinHeight() && y < world.getMaxHeight(), "hors de la hauteur du monde");
-            Block b = world.getBlockAt(o.getBlockX() + at.get(0), y, o.getBlockZ() + at.get(2));
+            Block b = world.getBlockAt(origin.getBlockX() + at.get(0), y, origin.getBlockZ() + at.get(2));
             check(!(b.getState() instanceof TileState), "coffre ou bloc à données dans la zone, déplace-toi");
             blocks.add(b);
             wanted.add(material);
@@ -324,7 +341,10 @@ public final class SeedBridge extends JavaPlugin {
         snap.set("world", world.getName());
         snap.set("blocks", blocks.stream().map(b -> b.getX() + ";" + b.getY() + ";" + b.getZ() + ";" + b.getBlockData().getAsString()).toList());
         save(snap, file);
-        batch(blocks.size(), n -> blocks.get(n).setType(wanted.get(n), false), () -> done.accept(true, blocks.size() + " blocs traités"), done);
+        batch(blocks.size(), n -> blocks.get(n).setType(wanted.get(n), false), () -> {
+            if (sky) owner().teleport(origin.clone().add(width / 2 + 0.5, 2, 2.5));
+            done.accept(true, blocks.size() + " blocs traités" + (sky ? " dans le ciel" : ""));
+        }, done);
     }
 
     @SuppressWarnings("unchecked")
@@ -352,6 +372,9 @@ public final class SeedBridge extends JavaPlugin {
                 hud.refresh();
                 if (backup.contains("menu")) games.reload();
             }
+            Location back = snap.getLocation("return");
+            Player builder = Bukkit.getPlayer(UUID.fromString(getConfig().getString("player", new UUID(0, 0).toString())));
+            if (back != null && builder != null) builder.teleport(back);
             String objective = snap.getString("objective");
             if (objective != null) {
                 Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();

@@ -46,7 +46,7 @@ final class Games implements Listener {
 
     private static Component text(String s) { return LegacyComponentSerializer.legacyAmpersand().deserialize(s); }
 
-    private ItemStack item(String tag, Material material, String name, String lore) {
+    ItemStack item(String tag, Material material, String name, String lore) {
         ItemStack stack = new ItemStack(material);
         ItemMeta meta = stack.getItemMeta();
         meta.displayName(text(name));
@@ -56,7 +56,7 @@ final class Games implements Listener {
         return stack;
     }
 
-    private String tag(ItemStack stack) {
+    String tag(ItemStack stack) {
         return stack == null || !stack.hasItemMeta() ? null : stack.getItemMeta().getPersistentDataContainer().get(key, PersistentDataType.STRING);
     }
 
@@ -72,6 +72,7 @@ final class Games implements Listener {
     }
 
     void end() {
+        plugin.pvp.end();
         for (UUID id : List.copyOf(runs.keySet())) {
             Player p = Bukkit.getPlayer(id);
             if (p != null) leave(p);
@@ -86,7 +87,7 @@ final class Games implements Listener {
         JsonArray games = m.getAsJsonArray("games");
         for (int i = 0; i < games.size() && i < 7; i++) {
             JsonObject g = games.get(i).getAsJsonObject();
-            Material icon = switch (g.get("mode").getAsString()) { case "parkour" -> Material.FEATHER; case "tntrun" -> Material.TNT; default -> Material.DIAMOND_SHOVEL; };
+            Material icon = switch (g.get("mode").getAsString()) { case "parkour" -> Material.FEATHER; case "tntrun" -> Material.TNT; case "skywars" -> Material.ENDER_PEARL; case "bedwars" -> Material.RED_BED; case "duel" -> Material.IRON_SWORD; default -> Material.DIAMOND_SHOVEL; };
             holder.inventory.setItem(i + 1, item("game", icon, g.get("name").getAsString(), g.get("description").getAsString()));
         }
         p.openInventory(holder.inventory);
@@ -94,15 +95,16 @@ final class Games implements Listener {
 
     private void start(Player p, int index) {
         JsonObject m = menu();
-        if (m == null || runs.containsKey(p.getUniqueId()) || index < 0 || index >= m.getAsJsonArray("games").size()) return;
+        if (m == null || runs.containsKey(p.getUniqueId()) || plugin.pvp.has(p) || index < 0 || index >= m.getAsJsonArray("games").size()) return;
         JsonObject g = m.getAsJsonArray("games").get(index).getAsJsonObject();
         String mode = g.get("mode").getAsString();
+        if (mode.equals("skywars") || mode.equals("bedwars") || mode.equals("duel")) { plugin.pvp.join(p, index, g); return; }
         Material material = Material.matchMaterial(g.get("block").getAsString());
         if (material == null || !material.isSolid()) material = Material.STONE_BRICKS;
         int size = Math.max(8, Math.min(30, g.get("size").getAsInt()));
         World world = Bukkit.getWorld(plugin.getConfig().getString("hud.menu.world", "world"));
         if (world == null) return;
-        Location anchor = new Location(world, plugin.getConfig().getInt("hud.menu.x"), plugin.getConfig().getInt("hud.menu.y"), plugin.getConfig().getInt("hud.menu.z") + index * 45);
+        Location anchor = plugin.skySlot(world);
         boolean solo = mode.equals("parkour");
         Set<Block> blocks = solo ? null : arenas.get(index);
         Block goal = null;
@@ -137,19 +139,24 @@ final class Games implements Listener {
         Block spawn = solo ? alive.get(4) : alive.get(random.nextInt(alive.size()));
         Location at = spawn.getLocation().add(0.5, 1, 0.5);
         if (solo) at.setYaw(-90);
-        // Inventaire écrit sur disque avant d'être vidé
-        YamlConfiguration state = new YamlConfiguration();
-        state.set("inv", Arrays.asList(p.getInventory().getContents()));
-        state.set("loc", p.getLocation());
-        state.set("mode", p.getGameMode().name());
-        try { state.save(file(p)); } catch (IOException e) { throw new UncheckedIOException(e); }
-        p.getInventory().clear();
+        save(p);
         if (mode.equals("spleef")) p.getInventory().setItem(0, new ItemStack(Material.DIAMOND_SHOVEL));
         p.getInventory().setItem(8, item("leave", Material.BARRIER, "&cQuitter", ""));
         p.setGameMode(GameMode.SURVIVAL);
         p.teleport(at);
         runs.put(p.getUniqueId(), new Run(index, mode, at, anchor.getY() - 3, System.currentTimeMillis() + 3000, blocks, goal));
         p.sendMessage(text("&a" + g.get("name").getAsString() + " &7: c'est parti !"));
+    }
+
+    /** Écrit l'inventaire sur disque avant de le vider. */
+    void save(Player p) {
+        YamlConfiguration state = new YamlConfiguration();
+        state.set("inv", Arrays.asList(p.getInventory().getContents()));
+        state.set("loc", p.getLocation());
+        state.set("mode", p.getGameMode().name());
+        try { state.save(file(p)); } catch (IOException e) { throw new UncheckedIOException(e); }
+        p.getInventory().clear();
+        p.setGameMode(GameMode.SURVIVAL);
     }
 
     private File file(Player p) { return new File(plugin.getDataFolder(), "players/" + p.getUniqueId() + ".yml"); }
@@ -165,7 +172,9 @@ final class Games implements Listener {
         file.delete();
     }
 
-    private void leave(Player p) {
+    void leave(Player p) {
+        if (p == null) return;
+        plugin.pvp.remove(p);
         Run run = runs.remove(p.getUniqueId());
         restore(p);
         if (run != null && runs.values().stream().noneMatch(o -> o.blocks() == run.blocks())) {
@@ -237,6 +246,6 @@ final class Games implements Listener {
     @EventHandler public void onFood(FoodLevelChangeEvent e) { if (playing(e.getEntity())) e.setCancelled(true); }
     @EventHandler public void onDeath(PlayerDeathEvent e) { if (playing(e.getEntity())) e.getDrops().clear(); }
     @EventHandler public void onRespawn(PlayerRespawnEvent e) { if (playing(e.getPlayer())) Bukkit.getScheduler().runTask(plugin, () -> leave(e.getPlayer())); }
-    @EventHandler public void onQuit(PlayerQuitEvent e) { if (playing(e.getPlayer())) leave(e.getPlayer()); }
+    @EventHandler public void onQuit(PlayerQuitEvent e) { if (playing(e.getPlayer()) || plugin.pvp.has(e.getPlayer())) leave(e.getPlayer()); }
     @EventHandler public void onJoin(PlayerJoinEvent e) { restore(e.getPlayer()); give(e.getPlayer()); }
 }
