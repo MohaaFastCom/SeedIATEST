@@ -25,7 +25,7 @@ final class Hud {
     }
 
     void refresh() {
-        for (Player p : Bukkit.getOnlinePlayers()) { sidebar(p); tab(p); }
+        for (Player p : Bukkit.getOnlinePlayers()) { if (!plugin.pvp.has(p)) sidebar(p); tab(p); }
     }
 
     private void sidebar(Player p) {

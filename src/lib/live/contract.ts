@@ -9,7 +9,7 @@ const part = z.strictObject({ shape: z.enum(["box", "hollow", "walls", "cylinder
 const lines = (max: number, length: number) => z.array(z.string().max(length)).max(max);
 const effect = z.strictObject({ kind: z.enum(["message", "title", "give", "effect", "coins", "heal", "spawn"]), value: z.string().max(120), amount: z.int().min(0).max(100000) });
 const button = z.strictObject({ label: z.string().min(1).max(48), icon: z.string().max(40), cost: z.int().min(0).max(100000), cooldown: z.int().min(0).max(604800), effects: z.array(effect).min(1).max(10) });
-const element = z.strictObject({ trigger: z.enum(["npc", "item", "join"]), name: z.string().min(1).max(48), icon: z.string().max(40), buttons: z.array(button).min(1).max(27) });
+const element = z.strictObject({ trigger: z.enum(["npc", "item", "join", "command"]), name: z.string().min(1).max(48), icon: z.string().max(40), buttons: z.array(button).min(1).max(27) });
 export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.enum(["spawn_structure"]), structure: z.enum(["house", "tower", "wall", "platform", "arena"]), material: z.enum(MATERIALS), width: size(3), height: size(1), depth: size(3) }),
   z.strictObject({ type: z.enum(["set_gamerule"]), rule: z.enum(["keepInventory", "doDaylightCycle", "doWeatherCycle", "mobGriefing", "doMobSpawning", "fallDamage", "randomTickSpeed"]), value: z.union([z.boolean(), z.int().min(0).max(100)]) }),

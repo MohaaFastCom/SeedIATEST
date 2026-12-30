@@ -140,7 +140,7 @@ final class Systems implements Listener {
                 }
                 case "coins" -> coins += amount;
                 case "heal" -> { p.setHealth(p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue()); p.setFoodLevel(20); }
-                case "spawn" -> p.teleport(p.getWorld().getSpawnLocation());
+                case "spawn" -> plugin.lobby.send(p);
                 default -> {}
             }
         }
@@ -168,6 +168,17 @@ final class Systems implements Listener {
         JsonObject el = element(gui.element);
         int slot = e.getRawSlot();
         if (el != null && slot >= 0 && slot < el.getAsJsonArray("buttons").size()) use(p, gui.element, slot, el.getAsJsonArray("buttons").get(slot).getAsJsonObject());
+    }
+
+    @EventHandler public void onCommand(PlayerCommandPreprocessEvent e) {
+        String typed = e.getMessage().substring(1).split(" ")[0];
+        for (int i = 0; element(i) != null; i++) {
+            if (!element(i).get("trigger").getAsString().equals("command") || !element(i).get("name").getAsString().replace("/", "").equalsIgnoreCase(typed)) continue;
+            e.setCancelled(true);
+            JsonArray buttons = element(i).getAsJsonArray("buttons");
+            for (int slot = 0; slot < buttons.size(); slot++) use(e.getPlayer(), i, slot, buttons.get(slot).getAsJsonObject());
+            return;
+        }
     }
 
     @EventHandler public void onJoin(PlayerJoinEvent e) {

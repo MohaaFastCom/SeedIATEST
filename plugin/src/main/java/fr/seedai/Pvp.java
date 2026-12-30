@@ -14,6 +14,7 @@ import org.bukkit.event.entity.*;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
+import org.bukkit.scoreboard.*;
 
 /** SkyWars, BedWars et duel : carte générée à chaque partie, haut dans le ciel. */
 final class Pvp implements Listener {
@@ -26,6 +27,9 @@ final class Pvp implements Listener {
         final Map<UUID, Integer> players = new HashMap<>();
         final Map<UUID, Integer> kills = new HashMap<>();
         final Map<Block, Integer> beds = new HashMap<>();
+        final Set<Integer> teams = new TreeSet<>();
+        final Map<UUID, Scoreboard> boards = new HashMap<>();
+        final List<Location> mids = new ArrayList<>();
     }
     private static final class Shop implements InventoryHolder {
         Inventory inventory;
@@ -36,7 +40,11 @@ final class Pvp implements Listener {
         new Offer(Material.WHITE_WOOL, 16, Material.IRON_INGOT, 4), new Offer(Material.STONE_SWORD, 1, Material.IRON_INGOT, 10),
         new Offer(Material.IRON_SWORD, 1, Material.GOLD_INGOT, 6), new Offer(Material.BOW, 1, Material.GOLD_INGOT, 8),
         new Offer(Material.ARROW, 8, Material.GOLD_INGOT, 2), new Offer(Material.GOLDEN_APPLE, 1, Material.GOLD_INGOT, 3),
-        new Offer(Material.SHEARS, 1, Material.IRON_INGOT, 20));
+        new Offer(Material.SHEARS, 1, Material.IRON_INGOT, 20), new Offer(Material.TNT, 1, Material.GOLD_INGOT, 4),
+        new Offer(Material.DIAMOND_SWORD, 1, Material.EMERALD, 4), new Offer(Material.ENDER_PEARL, 1, Material.EMERALD, 3),
+        new Offer(Material.DIAMOND_CHESTPLATE, 1, Material.DIAMOND, 6));
+    private static final String[] COLORS = {"RED", "BLUE", "GREEN", "YELLOW", "CYAN", "PINK", "WHITE", "ORANGE"};
+    private static final String[] NAMES = {"&cRouge", "&9Bleu", "&aVert", "&eJaune", "&bCyan", "&dRose", "&fBlanc", "&6Orange"};
     // sol, sous-sol, tronc, feuillage
     private static final Material[][] BIOMES = {
         {Material.GRASS_BLOCK, Material.DIRT, Material.OAK_LOG, Material.OAK_LEAVES},
@@ -72,15 +80,19 @@ final class Pvp implements Listener {
     /** Île flottante irrégulière : surface bruitée et dessous en cône. */
     private void island(Match m, Location c, int radius, Material[] biome, Material accent, boolean tree) {
         double phase = random.nextDouble() * 6;
-        for (int y = 0; y < radius; y++) {
-            double r = radius * (1 - (double) y / radius);
+        int depth = Math.min(radius, 12);
+        for (int y = 0; y < depth; y++) {
+            double r = radius * (1 - (double) y / depth);
             for (int x = -radius - 1; x <= radius + 1; x++) for (int z = -radius - 1; z <= radius + 1; z++) {
                 double edge = r + Math.sin(Math.atan2(z, x) * 3 + phase) * 0.9 + random.nextDouble() * 0.4;
                 if (Math.hypot(x, z) <= edge) set(m, c.clone().add(x, -y, z), y == 0 ? (random.nextInt(12) == 0 ? accent : biome[0]) : biome[1]);
             }
         }
         if (!tree) return;
-        Location trunk = c.clone().add(radius - 2, 1, radius / 3);
+        tree(m, c.clone().add(radius - 3, 1, radius / 3), biome);
+    }
+
+    private void tree(Match m, Location trunk, Material[] biome) {
         int height = 3 + random.nextInt(3);
         for (int y = 0; y < height; y++) set(m, trunk.clone().add(0, y, 0), biome[2]);
         for (int x = -2; x <= 2; x++) for (int y = -1; y <= 1; y++) for (int z = -2; z <= 2; z++)
@@ -94,29 +106,37 @@ final class Pvp implements Listener {
         m.center = plugin.skySlot(world);
         Material[] biome = BIOMES[random.nextInt(BIOMES.length)];
         if (mode.equals("duel")) {
-            int r = Math.max(12, Math.min(22, size));
+            int r = Math.max(20, Math.min(38, size + 8));
             island(m, m.center, r, biome, accent, true);
-            for (int i = 0; i < 6 + random.nextInt(6); i++) {
+            for (int i = 0; i < 25 + random.nextInt(15); i++) {
                 Location cover = m.center.clone().add(random.nextInt(r) - r / 2, 1, random.nextInt(r) - r / 2);
                 for (int y = 0; y < 1 + random.nextInt(3); y++) set(m, cover.clone().add(0, y, 0), accent);
             }
             for (int i = 0; i < 8; i++) m.spawns.add(m.center.clone().add(Math.cos(i * Math.PI / 4) * (r - 3), 1, Math.sin(i * Math.PI / 4) * (r - 3)));
         } else {
-            int count = random.nextBoolean() ? 8 : 6, ring = 26 + random.nextInt(8);
+            int count = 8, ring = 55 + random.nextInt(12);
             double turn = random.nextDouble() * Math.PI;
             for (int i = 0; i < count; i++) {
                 double a = turn + i * 2 * Math.PI / count;
                 Location c = m.center.clone().add(Math.round(Math.cos(a) * ring), 0, Math.round(Math.sin(a) * ring));
-                island(m, c, 5, biome, accent, true);
+                island(m, c, 9, biome, accent, true);
                 m.spawns.add(c.clone().add(0.5, 1, 0.5));
-                if (mode.equals("skywars")) set(m, c.clone().add(-2, 1, 0), Material.CHEST);
+                if (mode.equals("skywars")) { set(m, c.clone().add(-3, 1, 0), Material.CHEST); set(m, c.clone().add(-3, 1, 2), Material.CHEST); }
             }
-            island(m, m.center, 9 + random.nextInt(3), biome, accent, random.nextBoolean());
+            int big = 20 + random.nextInt(6);
+            island(m, m.center, big, biome, accent, false);
+            // Temple central et végétation
+            for (int x : new int[] {-6, 6}) for (int z : new int[] {-6, 6}) for (int y = 1; y <= 7; y++) set(m, m.center.clone().add(x, y, z), accent);
+            for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) if (Math.max(Math.abs(x), Math.abs(z)) >= 5) set(m, m.center.clone().add(x, 8, z), Material.STONE_BRICKS);
+            for (int i = 0; i < 6; i++) tree(m, m.center.clone().add(Math.round(Math.cos(i) * (big - 6)), 1, Math.round(Math.sin(i) * (big - 6))), biome);
             for (int i = 0; i < 4; i++) {
                 double a = turn + (i + 0.5) * Math.PI / 2;
-                island(m, m.center.clone().add(Math.round(Math.cos(a) * ring * 0.55), random.nextInt(5) - 2, Math.round(Math.sin(a) * ring * 0.55)), 3 + random.nextInt(2), biome, accent, false);
+                Location mid = m.center.clone().add(Math.round(Math.cos(a) * ring * 0.62), random.nextInt(5) - 2, Math.round(Math.sin(a) * ring * 0.62));
+                island(m, mid, 9 + random.nextInt(3), biome, accent, true);
+                set(m, mid, Material.DIAMOND_BLOCK);
+                m.mids.add(mid.clone().add(0.5, 1.5, 0.5));
             }
-            for (int i = 0; i < 4 && mode.equals("skywars"); i++) set(m, m.center.clone().add(i < 2 ? i * 6 - 3 : 0, 1, i < 2 ? 0 : i * 6 - 15), Material.CHEST);
+            for (int i = 0; i < 6 && mode.equals("skywars"); i++) set(m, m.center.clone().add(Math.round(Math.cos(i * Math.PI / 3) * 9), 1, Math.round(Math.sin(i * Math.PI / 3) * 9)), Material.CHEST);
         }
         // Salle d'attente en verre au-dessus de la carte
         m.lobby = m.center.clone().add(0.5, 21, 0.5);
@@ -160,25 +180,31 @@ final class Pvp implements Listener {
             inv.addItem(new ItemStack(Material.WOODEN_SWORD));
             inv.setItem(7, plugin.games.item("shop", Material.EMERALD, "&aBoutique", "Clic droit"));
         }
-        inv.setItem(8, plugin.games.item("leave", Material.BARRIER, "&cQuitter", ""));
+        if (m.mode.equals("bedwars")) {
+            ItemStack shirt = new ItemStack(Material.LEATHER_CHESTPLATE);
+            org.bukkit.inventory.meta.LeatherArmorMeta meta = (org.bukkit.inventory.meta.LeatherArmorMeta) shirt.getItemMeta();
+            meta.setColor(DyeColor.valueOf(COLORS[slot].equals("GREEN") ? "LIME" : COLORS[slot]).getColor());
+            shirt.setItemMeta(meta);
+            inv.setChestplate(shirt);
+        }
     }
 
     private void begin(Match m) {
         m.started = true;
         m.glass.forEach(b -> b.setType(Material.AIR, false));
         for (Block b : m.map) if (b.getState() instanceof org.bukkit.block.Chest chest) {
-            List<ItemStack> loot = new ArrayList<>(List.of(new ItemStack(Material.STONE_SWORD), new ItemStack(Material.OAK_PLANKS, 48), new ItemStack(Material.COOKED_BEEF, 8),
+            List<ItemStack> loot = new ArrayList<>(List.of(new ItemStack(Material.STONE_SWORD), new ItemStack(Material.OAK_PLANKS, 64), new ItemStack(Material.OAK_PLANKS, 64), new ItemStack(Material.COOKED_BEEF, 8),
                 new ItemStack(Material.BOW), new ItemStack(Material.ARROW, 8), new ItemStack(Material.IRON_CHESTPLATE), new ItemStack(Material.IRON_PICKAXE),
                 new ItemStack(Material.SNOWBALL, 16), new ItemStack(Material.ENDER_PEARL), new ItemStack(Material.IRON_SWORD), new ItemStack(Material.IRON_HELMET)));
             Collections.shuffle(loot);
-            for (int i = 0; i < 5; i++) chest.getBlockInventory().setItem(random.nextInt(27), loot.get(i));
+            for (int i = 0; i < 7; i++) chest.getBlockInventory().setItem(random.nextInt(27), loot.get(i));
         }
-        String[] colors = {"RED", "BLUE", "GREEN", "YELLOW", "CYAN", "PINK", "WHITE", "ORANGE"};
+        m.teams.addAll(m.players.values());
         for (UUID id : m.players.keySet()) {
             int slot = m.players.get(id);
             if (m.mode.equals("bedwars")) {
                 Block foot = m.spawns.get(slot).clone().add(-3, 0, 0).getBlock();
-                Material type = Material.valueOf(colors[slot] + "_BED");
+                Material type = Material.valueOf(COLORS[slot] + "_BED");
                 for (Bed.Part part : Bed.Part.values()) {
                     Block b = part == Bed.Part.HEAD ? foot.getRelative(BlockFace.SOUTH) : foot;
                     Bed bed = (Bed) type.createBlockData();
@@ -200,6 +226,8 @@ final class Pvp implements Listener {
         Match m = of(p);
         if (m == null) return;
         m.players.remove(p.getUniqueId());
+        m.boards.remove(p.getUniqueId());
+        p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
         if (m.players.isEmpty()) clear(m);
         else if (m.started && m.players.size() == 1 && m.joined > 1 && !m.mode.equals("duel")) {
             Player winner = Bukkit.getPlayer(m.players.keySet().iterator().next());
@@ -211,7 +239,7 @@ final class Pvp implements Listener {
         matches.remove(m.index);
         for (Block b : m.map) if (b.getState() instanceof org.bukkit.block.Chest chest) chest.getBlockInventory().clear();
         m.map.forEach(b -> b.setType(Material.AIR, false));
-        m.center.getWorld().getNearbyEntities(m.center, 60, 60, 60, e -> e instanceof Item || e instanceof AbstractArrow || e.getScoreboardTags().contains("seedai_shop")).forEach(Entity::remove);
+        m.center.getWorld().getNearbyEntities(m.center, 100, 60, 100, e -> e instanceof Item || e instanceof AbstractArrow || e.getScoreboardTags().contains("seedai_shop")).forEach(Entity::remove);
     }
 
     void end() {
@@ -221,8 +249,8 @@ final class Pvp implements Listener {
     }
 
     private void die(Player p, Match m, Player killer) {
-        if (killer != null && m.mode.equals("duel")) {
-            int score = m.kills.merge(killer.getUniqueId(), 1, Integer::sum);
+        int score = killer == null || killer.equals(p) ? 0 : m.kills.merge(killer.getUniqueId(), 1, Integer::sum);
+        if (score > 0 && m.mode.equals("duel")) {
             killer.sendMessage(score + " / 5 éliminations");
             if (score >= 5) { Bukkit.broadcast(text("&6" + killer.getName() + " gagne le duel !")); for (UUID id : List.copyOf(m.players.keySet())) plugin.games.leave(Bukkit.getPlayer(id)); return; }
         }
@@ -242,13 +270,55 @@ final class Pvp implements Listener {
             if (ticks % 20 != 0 || m.players.isEmpty()) continue;
             if (!m.started) {
                 if (--m.wait <= 0) begin(m);
-                else if (m.wait <= 5 || m.wait % 5 == 0) m.players.keySet().forEach(id -> { Player p = Bukkit.getPlayer(id); if (p != null) p.sendActionBar(text("&eDébut dans " + m.wait + " s")); });
-            } else if (m.mode.equals("bedwars")) {
+            } else {
                 m.age++;
-                if (m.age % 2 == 0) m.players.values().forEach(slot -> m.center.getWorld().dropItem(m.spawns.get(slot), new ItemStack(Material.IRON_INGOT)));
-                if (m.age % 8 == 0) m.center.getWorld().dropItem(m.center.clone().add(0.5, 1.5, 0.5), new ItemStack(Material.GOLD_INGOT));
+                if (m.mode.equals("bedwars")) {
+                    m.players.values().forEach(slot -> m.center.getWorld().dropItem(m.spawns.get(slot), new ItemStack(Material.IRON_INGOT)));
+                    if (m.age % 5 == 0) m.players.values().forEach(slot -> m.center.getWorld().dropItem(m.spawns.get(slot), new ItemStack(Material.GOLD_INGOT)));
+                    if (m.age % 30 == 0) m.mids.forEach(at -> m.center.getWorld().dropItem(at, new ItemStack(Material.DIAMOND)));
+                    if (m.age % 45 == 0) m.center.getWorld().dropItem(m.center.clone().add(0.5, 1.5, 0.5), new ItemStack(Material.EMERALD));
+                }
             }
+            board(m);
         }
+    }
+
+    /** Scoreboard propre à la partie : équipes, lits, chronomètre, éliminations. */
+    private void board(Match m) {
+        for (UUID id : m.players.keySet()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            List<String> lines = new ArrayList<>(List.of("&7" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy")), ""));
+            if (!m.started) lines.addAll(List.of("Mode : &a" + m.mode, "Joueurs : &a" + m.players.size() + "/" + m.spawns.size(), "", "Début dans &a" + m.wait + " s"));
+            else {
+                if (m.mode.equals("bedwars")) lines.addAll(List.of("Diamant dans &b" + (30 - m.age % 30) + " s", "Émeraude dans &a" + (45 - m.age % 45) + " s", ""));
+                else lines.addAll(List.of("Temps : &a" + String.format("%d:%02d", m.age / 60, m.age % 60), ""));
+                for (int slot : m.teams) {
+                    String state = m.beds.containsValue(slot) ? "&a✔" : m.players.containsValue(slot) ? (m.mode.equals("duel") ? "&a●" : "&e1") : "&c✘";
+                    lines.add(NAMES[slot] + " &f: " + state + (slot == m.players.get(id) ? " &7(toi)" : ""));
+                }
+                lines.addAll(List.of("", "Éliminations : &a" + m.kills.getOrDefault(id, 0)));
+            }
+            Scoreboard board = m.boards.computeIfAbsent(id, k -> Bukkit.getScoreboardManager().getNewScoreboard());
+            Objective o = board.getObjective("match");
+            if (o == null) {
+                o = board.registerNewObjective("match", Criteria.DUMMY, text("&e&l" + m.mode.toUpperCase(Locale.ROOT)));
+                o.setDisplaySlot(DisplaySlot.SIDEBAR);
+                o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
+            }
+            for (int i = 0; i < 15; i++) {
+                if (i >= lines.size()) { board.resetScores("l" + i); continue; }
+                Score line = o.getScore("l" + i);
+                line.setScore(15 - i);
+                line.customName(text(lines.get(i)));
+            }
+            if (p.getScoreboard() != board) p.setScoreboard(board);
+        }
+    }
+
+    @EventHandler public void onExplode(EntityExplodeEvent e) {
+        for (Match m : matches.values()) if (e.getLocation().getWorld().equals(m.center.getWorld()) && e.getLocation().distanceSquared(m.center) < 14400)
+            e.blockList().removeIf(b -> !m.map.contains(b) || !(b.getType().name().endsWith("WOOL") || b.getType().name().endsWith("PLANKS")));
     }
 
     @EventHandler public void onDamage(EntityDamageEvent e) {
@@ -271,7 +341,10 @@ final class Pvp implements Listener {
         Match m = of(e.getPlayer());
         if (m == null) return;
         if (!m.started || m.mode.equals("duel") || plugin.games.tag(e.getItemInHand()) != null || !e.getBlockReplacedState().getType().isAir()) e.setCancelled(true);
-        else m.map.add(e.getBlock());
+        else if (e.getBlock().getType() == Material.TNT) {
+            Block b = e.getBlock();
+            Bukkit.getScheduler().runTask(plugin, () -> { b.setType(Material.AIR); b.getWorld().spawn(b.getLocation().add(0.5, 0, 0.5), TNTPrimed.class).setFuseTicks(50); });
+        } else m.map.add(e.getBlock());
     }
 
     @EventHandler public void onBreak(BlockBreakEvent e) {
@@ -304,7 +377,7 @@ final class Pvp implements Listener {
 
     private void shop(Player p) {
         Shop shop = new Shop();
-        shop.inventory = Bukkit.createInventory(shop, 9, text("&aBoutique"));
+        shop.inventory = Bukkit.createInventory(shop, 18, text("&aBoutique"));
         for (Offer o : OFFERS) shop.inventory.addItem(plugin.games.item("offer", o.item(), "&f" + o.amount() + "x " + o.item().name(), "&7" + o.price() + " " + o.money().name()));
         p.openInventory(shop.inventory);
     }

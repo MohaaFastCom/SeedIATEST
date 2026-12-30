@@ -141,7 +141,7 @@ final class Games implements Listener {
         if (solo) at.setYaw(-90);
         save(p);
         if (mode.equals("spleef")) p.getInventory().setItem(0, new ItemStack(Material.DIAMOND_SHOVEL));
-        p.getInventory().setItem(8, item("leave", Material.BARRIER, "&cQuitter", ""));
+        p.sendMessage(text("&7Tape &e/hub &7pour revenir au lobby."));
         p.setGameMode(GameMode.SURVIVAL);
         p.teleport(at);
         runs.put(p.getUniqueId(), new Run(index, mode, at, anchor.getY() - 3, System.currentTimeMillis() + 3000, blocks, goal));

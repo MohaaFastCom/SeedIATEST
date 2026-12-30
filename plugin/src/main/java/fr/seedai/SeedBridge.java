@@ -40,6 +40,8 @@ public final class SeedBridge extends JavaPlugin {
     private Hud hud;
     Games games;
     Pvp pvp;
+    Lobby lobby;
+    private boolean lobbyBuild;
     private Systems systems;
 
     @Override public void onEnable() {
@@ -47,6 +49,9 @@ public final class SeedBridge extends JavaPlugin {
         hud = new Hud(this);
         games = new Games(this);
         pvp = new Pvp(this);
+        lobby = new Lobby(this);
+        getCommand("hub").setExecutor(lobby);
+        getCommand("setlobby").setExecutor(lobby);
         systems = new Systems(this);
         new File(getDataFolder(), "snapshots").mkdirs();
         Bukkit.getScheduler().runTaskTimer(this, this::poll, 40L, 40L);
@@ -278,6 +283,7 @@ public final class SeedBridge extends JavaPlugin {
     }
 
     private void build(JsonObject a, YamlConfiguration snap, File file, BiConsumer<Boolean, String> done) {
+        lobbyBuild = false;
         String type = a.get("structure").getAsString(), mat = a.get("material").getAsString();
         int w = a.get("width").getAsInt(), h = a.get("height").getAsInt(), d = a.get("depth").getAsInt();
         check(MATERIALS.contains(mat), "matériau interdit");
@@ -306,6 +312,7 @@ public final class SeedBridge extends JavaPlugin {
     }
 
     private void custom(JsonObject a, YamlConfiguration snap, File file, BiConsumer<Boolean, String> done) {
+        lobbyBuild = a.get("name").getAsString().toLowerCase(Locale.ROOT).matches(".*(lobby|hub|spawn).*");
         Map<List<Integer>, Material> cells = new LinkedHashMap<>();
         long total = 0;
         for (JsonElement el : a.getAsJsonArray("parts")) {
@@ -342,6 +349,7 @@ public final class SeedBridge extends JavaPlugin {
         boolean sky = width >= 25;
         if (sky) {
             snap.set("return", owner().getLocation());
+            if (lobbyBuild) snap.set("prevLobby", lobby.get() == null ? "none" : lobby.get());
             o = skySlot(world);
         }
         Location origin = o;
@@ -360,7 +368,11 @@ public final class SeedBridge extends JavaPlugin {
         snap.set("blocks", blocks.stream().map(b -> b.getX() + ";" + b.getY() + ";" + b.getZ() + ";" + b.getBlockData().getAsString()).toList());
         save(snap, file);
         batch(blocks.size(), n -> blocks.get(n).setType(wanted.get(n), false), () -> {
-            if (sky) owner().teleport(origin.clone().add(width / 2 + 0.5, 2, 2.5));
+            if (sky) {
+                Location entry = origin.clone().add(width / 2 + 0.5, 1, 2.5);
+                if (lobbyBuild) { getConfig().set("lobby", entry); saveConfig(); }
+                owner().teleport(entry);
+            }
             done.accept(true, blocks.size() + " blocs traités" + (sky ? " dans le ciel" : ""));
         }, done);
     }
@@ -391,6 +403,7 @@ public final class SeedBridge extends JavaPlugin {
                 if (backup.contains("menu")) games.reload();
                 if (backup.contains("system")) systems.reload();
             }
+            if (snap.contains("prevLobby")) { getConfig().set("lobby", snap.getLocation("prevLobby")); saveConfig(); }
             Location back = snap.getLocation("return");
             Player builder = Bukkit.getPlayer(UUID.fromString(getConfig().getString("player", new UUID(0, 0).toString())));
             if (back != null && builder != null) builder.teleport(back);

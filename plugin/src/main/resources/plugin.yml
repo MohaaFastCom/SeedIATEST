@@ -8,6 +8,12 @@ commands:
     description: SeedAI Live Apply
     usage: /seed pair <code> | /seed undo
     permission: seed.admin
+  hub:
+    description: Retour au lobby
+    aliases: [lobby, spawn, leave]
+  setlobby:
+    description: Définir le lobby ici
+    permission: seed.admin
 permissions:
   seed.admin:
     default: op
