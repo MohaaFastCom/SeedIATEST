@@ -37,9 +37,11 @@ public final class SeedBridge extends JavaPlugin {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private CompletableFuture<?> acks = CompletableFuture.completedFuture(null);
     private volatile boolean busy;
+    private Hud hud;
 
     @Override public void onEnable() {
         saveDefaultConfig();
+        hud = new Hud(this);
         new File(getDataFolder(), "snapshots").mkdirs();
         Bukkit.getScheduler().runTaskTimer(this, this::poll, 40L, 40L);
     }
@@ -205,21 +207,22 @@ public final class SeedBridge extends JavaPlugin {
                     } catch (Exception e) { done.accept(false, e.getMessage()); }
                 }));
             }
-            case "create_scoreboard" -> {
-                String stat = a.get("stat").getAsString(), heading = a.get("title").getAsString();
-                check(stat.equals("kills") || stat.equals("deaths"), "statistique interdite");
-                Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
-                String name = "seedai_" + stat;
-                check(!snap.contains("objective"), "un seul scoreboard par plan");
-                check(board.getObjective(name) == null, "ce scoreboard existe déjà, fais Undo d'abord");
-                Objective previous = board.getObjective(DisplaySlot.SIDEBAR);
-                snap.set("objective", name);
-                if (previous != null) snap.set("previousSidebar", previous.getName());
-                save(snap, file);
-                Objective obj = board.registerNewObjective(name, stat.equals("kills") ? Criteria.PLAYER_KILL_COUNT : Criteria.DEATH_COUNT, Component.text(heading));
-                obj.setDisplaySlot(DisplaySlot.SIDEBAR);
-                Bukkit.getOnlinePlayers().forEach(p -> obj.getScore(p.getName()).setScore(0));
-                done.accept(true, "Scoreboard affiché à droite de l'écran");
+            case "build_custom" -> custom(a, snap, file, done);
+            case "set_sidebar", "set_tablist" -> {
+                String key = a.get("type").getAsString().equals("set_sidebar") ? "sidebar" : "tab";
+                if (!snap.contains("hudBackup." + key)) {
+                    var old = getConfig().getConfigurationSection("hud." + key);
+                    snap.set("hudBackup." + key, old == null ? "none" : old.getValues(false));
+                    save(snap, file);
+                }
+                for (var field : a.entrySet()) {
+                    if (field.getKey().equals("type")) continue;
+                    JsonElement v = field.getValue();
+                    getConfig().set("hud." + key + "." + field.getKey(), v.isJsonArray() ? v.getAsJsonArray().asList().stream().map(JsonElement::getAsString).toList() : v.getAsString());
+                }
+                saveConfig();
+                hud.refresh();
+                done.accept(true, key.equals("sidebar") ? "Scoreboard affiché" : "TAB mis à jour");
             }
             case "undo_last" -> undo(done);
             default -> done.accept(false, "Action interdite");
@@ -227,16 +230,11 @@ public final class SeedBridge extends JavaPlugin {
     }
 
     private void build(JsonObject a, YamlConfiguration snap, File file, BiConsumer<Boolean, String> done) {
-        check(!snap.contains("blocks"), "une seule structure par plan");
         String type = a.get("structure").getAsString(), mat = a.get("material").getAsString();
         int w = a.get("width").getAsInt(), h = a.get("height").getAsInt(), d = a.get("depth").getAsInt();
         check(MATERIALS.contains(mat), "matériau interdit");
         check(w > 0 && h > 0 && d > 0 && w <= 64 && h <= 64 && d <= 64 && w * h * d <= 50_000, "dimensions hors limites");
-        Location o = owner().getLocation().getBlock().getLocation().add(3, -1, 3);
-        World world = o.getWorld();
-        check(o.getBlockY() >= world.getMinHeight() && o.getBlockY() + h <= world.getMaxHeight(), "hors de la hauteur du monde");
-        List<Block> blocks = new ArrayList<>();
-        List<Material> wanted = new ArrayList<>();
+        Map<List<Integer>, Material> cells = new LinkedHashMap<>();
         Material solid = Material.valueOf(mat);
         for (int x = 0; x < w; x++) for (int y = 0; y < h; y++) for (int z = 0; z < d; z++) {
             boolean side = x == 0 || x == w - 1 || z == 0 || z == d - 1;
@@ -247,11 +245,61 @@ public final class SeedBridge extends JavaPlugin {
                 default -> true;
             };
             if ((type.equals("house") || type.equals("tower")) && z == 0 && x == w / 2 && (y == 1 || y == 2)) full = false;
-            Block b = o.clone().add(x, y, z).getBlock();
+            cells.put(List.of(x, y, z), full ? solid : Material.AIR);
+        }
+        place(cells, snap, file, done);
+    }
+
+    private static final Set<String> SAFE = Set.of("AIR STONE SMOOTH_STONE STONE_BRICKS MOSSY_STONE_BRICKS CRACKED_STONE_BRICKS CHISELED_STONE_BRICKS POLISHED_ANDESITE POLISHED_DEEPSLATE DEEPSLATE_BRICKS DEEPSLATE_TILES BRICKS OAK_PLANKS SPRUCE_PLANKS DARK_OAK_PLANKS OAK_LOG SPRUCE_LOG STRIPPED_OAK_LOG QUARTZ_BLOCK QUARTZ_PILLAR QUARTZ_BRICKS SMOOTH_QUARTZ SANDSTONE SMOOTH_SANDSTONE PRISMARINE_BRICKS DARK_PRISMARINE GLASS LIGHT_BLUE_STAINED_GLASS LIME_STAINED_GLASS WHITE_CONCRETE BLACK_CONCRETE GRAY_CONCRETE LIME_CONCRETE GREEN_CONCRETE RED_CONCRETE BLUE_CONCRETE YELLOW_CONCRETE PURPLE_CONCRETE GRASS_BLOCK MOSS_BLOCK SEA_LANTERN GLOWSTONE LANTERN END_ROD STONE_BRICK_SLAB SMOOTH_STONE_SLAB OAK_SLAB".split(" "));
+
+    private static boolean inside(int x, int z, int w, int d) {
+        double dx = (x + 0.5 - w / 2.0) / (w / 2.0), dz = (z + 0.5 - d / 2.0) / (d / 2.0);
+        return x >= 0 && z >= 0 && x < w && z < d && dx * dx + dz * dz <= 1;
+    }
+
+    private void custom(JsonObject a, YamlConfiguration snap, File file, BiConsumer<Boolean, String> done) {
+        Map<List<Integer>, Material> cells = new LinkedHashMap<>();
+        long total = 0;
+        for (JsonElement el : a.getAsJsonArray("parts")) {
+            JsonObject p = el.getAsJsonObject();
+            String shape = p.get("shape").getAsString(), id = p.get("block").getAsString();
+            check(SAFE.contains(id), "bloc interdit : " + id);
+            int px = p.get("x").getAsInt(), py = p.get("y").getAsInt(), pz = p.get("z").getAsInt();
+            int w = p.get("w").getAsInt(), h = p.get("h").getAsInt(), d = p.get("d").getAsInt();
+            check(px >= 0 && py >= 0 && pz >= 0 && px < 64 && py < 64 && pz < 64 && w > 0 && h > 0 && d > 0 && w <= 64 && h <= 64 && d <= 64, "dimensions hors limites");
+            total += (long) w * h * d;
+            check(total <= 50_000, "plus de 50 000 blocs");
+            Material material = Material.valueOf(id);
+            for (int x = 0; x < w; x++) for (int y = 0; y < h; y++) for (int z = 0; z < d; z++) {
+                boolean side = x == 0 || x == w - 1 || z == 0 || z == d - 1;
+                boolean keep = switch (shape) {
+                    case "box" -> true;
+                    case "hollow" -> side || y == 0 || y == h - 1;
+                    case "walls" -> side;
+                    case "cylinder" -> inside(x, z, w, d);
+                    case "ring" -> inside(x, z, w, d) && !(inside(x - 1, z, w, d) && inside(x + 1, z, w, d) && inside(x, z - 1, w, d) && inside(x, z + 1, w, d));
+                    default -> false;
+                };
+                if (keep) cells.put(List.of(px + x, py + y, pz + z), material);
+            }
+        }
+        place(cells, snap, file, done);
+    }
+
+    private void place(Map<List<Integer>, Material> cells, YamlConfiguration snap, File file, BiConsumer<Boolean, String> done) {
+        check(!snap.contains("blocks"), "une seule structure par plan");
+        Location o = owner().getLocation().getBlock().getLocation().add(3, -1, 3);
+        World world = o.getWorld();
+        List<Block> blocks = new ArrayList<>();
+        List<Material> wanted = new ArrayList<>();
+        cells.forEach((at, material) -> {
+            int y = o.getBlockY() + at.get(1);
+            check(y >= world.getMinHeight() && y < world.getMaxHeight(), "hors de la hauteur du monde");
+            Block b = world.getBlockAt(o.getBlockX() + at.get(0), y, o.getBlockZ() + at.get(2));
             check(!(b.getState() instanceof TileState), "coffre ou bloc à données dans la zone, déplace-toi");
             blocks.add(b);
-            wanted.add(full ? solid : Material.AIR);
-        }
+            wanted.add(material);
+        });
         // Snapshot écrit sur disque AVANT la première modification
         snap.set("world", world.getName());
         snap.set("blocks", blocks.stream().map(b -> b.getX() + ";" + b.getY() + ";" + b.getZ() + ";" + b.getBlockData().getAsString()).toList());
@@ -273,6 +321,16 @@ public final class SeedBridge extends JavaPlugin {
             }
             snap.getStringList("groups").forEach(g -> console("lp deletegroup " + g));
             snap.getStringList("commands").forEach(SeedBridge::console);
+            var backup = snap.getConfigurationSection("hudBackup");
+            if (backup != null) {
+                for (String key : backup.getKeys(false)) {
+                    getConfig().set("hud." + key, null);
+                    var old = backup.getConfigurationSection(key);
+                    if (old != null) old.getValues(false).forEach((k, v) -> getConfig().set("hud." + key + "." + k, v));
+                }
+                saveConfig();
+                hud.refresh();
+            }
             String objective = snap.getString("objective");
             if (objective != null) {
                 Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
