@@ -3,19 +3,25 @@ export const MAX_BLOCKS = 50_000;
 const MATERIALS = ["STONE", "STONE_BRICKS", "OAK_PLANKS", "SPRUCE_PLANKS", "GLASS", "SANDSTONE", "QUARTZ_BLOCK", "DEEPSLATE_BRICKS"] as const;
 const PERMS = ["essentials.home", "essentials.sethome", "essentials.spawn", "essentials.tpa", "essentials.msg", "essentials.warp", "essentials.back", "essentials.kit"] as const;
 const size = (min: number) => z.int().min(min).max(64);
+const BLOCKS = ['AIR', 'STONE', 'SMOOTH_STONE', 'STONE_BRICKS', 'MOSSY_STONE_BRICKS', 'CRACKED_STONE_BRICKS', 'CHISELED_STONE_BRICKS', 'POLISHED_ANDESITE', 'POLISHED_DEEPSLATE', 'DEEPSLATE_BRICKS', 'DEEPSLATE_TILES', 'BRICKS', 'OAK_PLANKS', 'SPRUCE_PLANKS', 'DARK_OAK_PLANKS', 'OAK_LOG', 'SPRUCE_LOG', 'STRIPPED_OAK_LOG', 'QUARTZ_BLOCK', 'QUARTZ_PILLAR', 'QUARTZ_BRICKS', 'SMOOTH_QUARTZ', 'SANDSTONE', 'SMOOTH_SANDSTONE', 'PRISMARINE_BRICKS', 'DARK_PRISMARINE', 'GLASS', 'LIGHT_BLUE_STAINED_GLASS', 'LIME_STAINED_GLASS', 'WHITE_CONCRETE', 'BLACK_CONCRETE', 'GRAY_CONCRETE', 'LIME_CONCRETE', 'GREEN_CONCRETE', 'RED_CONCRETE', 'BLUE_CONCRETE', 'YELLOW_CONCRETE', 'PURPLE_CONCRETE', 'GRASS_BLOCK', 'MOSS_BLOCK', 'SEA_LANTERN', 'GLOWSTONE', 'LANTERN', 'END_ROD', 'STONE_BRICK_SLAB', 'SMOOTH_STONE_SLAB', 'OAK_SLAB'] as const;
+const coord = z.int().min(0).max(63);
+const part = z.strictObject({ shape: z.enum(["box", "hollow", "walls", "cylinder", "ring"]), block: z.enum(BLOCKS), x: coord, y: coord, z: coord, w: size(1), h: size(1), d: size(1) });
+const lines = (max: number, length: number) => z.array(z.string().max(length)).max(max);
 export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.enum(["spawn_structure"]), structure: z.enum(["house", "tower", "wall", "platform", "arena"]), material: z.enum(MATERIALS), width: size(3), height: size(1), depth: size(3) }),
   z.strictObject({ type: z.enum(["set_gamerule"]), rule: z.enum(["keepInventory", "doDaylightCycle", "doWeatherCycle", "mobGriefing", "doMobSpawning", "fallDamage", "randomTickSpeed"]), value: z.union([z.boolean(), z.int().min(0).max(100)]) }),
   z.strictObject({ type: z.enum(["configure_luckperms_group"]), group: z.string().regex(/^[a-z0-9_]{1,24}$/, "Nom de groupe invalide"), prefix: z.string().regex(/^[\p{L}\p{N} \[\]&+*_-]{0,24}$/u, "Préfixe invalide"), permissions: z.array(z.enum(PERMS)).max(8) }),
   z.strictObject({ type: z.enum(["send_title"]), title: z.string().min(1).max(40), subtitle: z.string().max(60) }),
-  z.strictObject({ type: z.enum(["create_scoreboard"]), title: z.string().min(1).max(32), stat: z.enum(["kills", "deaths"]) }),
+  z.strictObject({ type: z.enum(["build_custom"]), name: z.string().max(40), parts: z.array(part).min(1).max(120) }),
+  z.strictObject({ type: z.enum(["set_sidebar"]), title: z.string().max(32), lines: lines(15, 64).min(1) }),
+  z.strictObject({ type: z.enum(["set_tablist"]), header: lines(4, 64), footer: lines(4, 64), nameFormat: z.string().max(48) }),
   z.strictObject({ type: z.enum(["undo_last"]) }),
 ]).superRefine((a, ctx) => {
   if (a.type === "set_gamerule" && (typeof a.value === "number") !== (a.rule === "randomTickSpeed"))
     ctx.addIssue({ code: "custom", path: ["value"], message: "Type de valeur incorrect pour cette gamerule" });
 });
-export const planSchema = z.strictObject({ summary: z.string().max(200), actions: z.array(actionSchema).min(1, "Demande non prise en charge. Possible : construction, gamerule, grade, titre, scoreboard kills ou morts").max(8) })
-  .refine((p) => p.actions.reduce((n, a) => n + (a.type === "spawn_structure" ? a.width * a.height * a.depth : 0), 0) <= MAX_BLOCKS, `Plus de ${MAX_BLOCKS} blocs demandés`)
+export const planSchema = z.strictObject({ summary: z.string().max(200), actions: z.array(actionSchema).min(1, "Demande non prise en charge. Possible : construction, gamerule, grade, titre, scoreboard, TAB").max(8) })
+  .refine((p) => p.actions.reduce((n, a) => n + (a.type === "spawn_structure" ? a.width * a.height * a.depth : a.type === "build_custom" ? a.parts.reduce((t, p) => t + p.w * p.h * p.d, 0) : 0), 0) <= MAX_BLOCKS, `Plus de ${MAX_BLOCKS} blocs demandés`)
   .refine((p) => p.actions.length === 1 || p.actions.every((a) => a.type !== "undo_last"), "undo_last doit être la seule action");
 export type Action = z.infer<typeof actionSchema>;
 export const explain = (e: z.ZodError) => e.issues.map((i) => `${i.path.join(".") || "plan"} : ${i.message}`).join(" | ");
@@ -23,5 +29,7 @@ export const label = (a: Action) =>
   a.type === "spawn_structure" ? `Construire ${a.structure} ${a.width}×${a.height}×${a.depth} en ${a.material}`
   : a.type === "set_gamerule" ? `Gamerule ${a.rule} = ${a.value}`
   : a.type === "configure_luckperms_group" ? `Grade ${a.group}`
-  : a.type === "create_scoreboard" ? `Scoreboard « ${a.title} » (${a.stat === "kills" ? "kills" : "morts"})`
+  : a.type === "build_custom" ? `Construire ${a.name} (${a.parts.length} éléments)`
+  : a.type === "set_sidebar" ? `Scoreboard « ${a.title} »`
+  : a.type === "set_tablist" ? "TAB personnalisé"
   : a.type === "send_title" ? `Titre « ${a.title} »` : "Annuler la dernière opération";
