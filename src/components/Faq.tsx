@@ -1,10 +1,15 @@
+import { FREE_TOKENS, TOKEN_COST } from "@/lib/tokens";
+
 const FAQ = [
-  ["Qu’est-ce qu’il y a dans le zip ?", "Les réglages du serveur, le message d’accueil, un modèle de grades et un guide. Avec PaperMC, les plugins sont aussi téléchargés depuis Modrinth et les grades LuckPerms sont créés."],
-  ["Comment l’installer chez mon hébergeur ?", "Avec PaperMC : créez un serveur Paper, démarrez-le une fois puis arrêtez-le. Envoyez le zip à la racine, décompressez-le en remplaçant les fichiers, puis redémarrez."],
-  ["Et avec Fabric ou Velocity ?", "Les plugins ou mods ne sont pas inclus automatiquement. Le guide du zip donne les pages où les télécharger."],
-  ["Comment devenir administrateur ?", "Indiquez votre pseudo Minecraft avant de générer. S’il est introuvable, un message vous donne la commande à taper dans la console."],
-  ["Les plugins marcheront-ils avec ma version ?", "Vérifiez chaque plugin sur sa page officielle. Si SeedAI ne trouve pas de fichier pour votre version, ce plugin n’est pas inclus."],
-  ["SeedAI héberge-t-il mon serveur ?", "Non. Vous installez le zip chez l’hébergeur de votre choix. SeedAI n’est pas affilié à Mojang ou Microsoft."],
+  ["SeedBridge est-il gratuit ?", "Oui. Le plugin SeedBridge.jar se télécharge librement. Seules les demandes à l’IA consomment des tokens."],
+  ["Comment l’installer ?", "Glissez SeedBridge.jar dans le dossier plugins/ de votre serveur et redémarrez. Dans le dashboard, cliquez sur « Générer un code », puis tapez /seed pair CODE en jeu."],
+  ["Quels hébergeurs sont compatibles ?", "Ceux qui font tourner Paper 1.21.4 ou plus récent et vous laissent ajouter un plugin, par exemple la MyBoxFree de MineStrator. Aternos refuse les plugins personnels. Fabric, Forge, Vanilla et Bedrock ne sont pas pris en charge."],
+  ["Faut-il être OP ? Est-ce sûr ?", "La commande /seed est réservée aux OP. Le code d’appairage expire après 10 minutes, et l’appairage après 30 jours. SeedBridge n’exécute qu’une liste fermée d’actions, sans commande libre, et se connecte lui-même au site : aucun port à ouvrir."],
+  ["Que peut faire l’IA en direct ?", "Des structures (maison, tour, mur, plateforme, arène) jusqu’à 50 000 blocs, des gamerules, des grades LuckPerms, des titres à l’écran et un scoreboard des kills ou des morts. Les grades nécessitent le plugin LuckPerms."],
+  ["Comment fonctionnent les tokens ?", `Vous recevez ${FREE_TOKENS} tokens à la création du compte. Une demande coûte ${TOKEN_COST} tokens. Le pack ajoute 500 tokens pour 7,90 € en une fois, l’abonnement 1 500 tokens par mois pour 18,90 €. Les tokens non utilisés restent sur votre compte.`],
+  ["Et si le résultat ne me plaît pas ?", "Cliquez sur Undo ou tapez /seed undo en jeu : la dernière opération est annulée, gratuitement. L’état précédent est enregistré sur votre serveur avant la modification. Un titre déjà affiché ne s’annule pas, et une zone contenant un coffre n’est pas modifiée."],
+  ["Comment fonctionne la facturation ?", "Le paiement passe par Stripe : SeedAI ne voit pas votre numéro de carte. Le pack est payé une seule fois. L’abonnement se renouvelle chaque mois et s’annule depuis le dashboard."],
+  ["SeedAI héberge-t-il mon serveur ?", "Non. Votre serveur reste chez votre hébergeur. SeedAI n’est pas affilié à Mojang ou Microsoft."],
 ];
 
 export function Faq() {
@@ -14,7 +19,7 @@ export function Faq() {
         <div className="text-center">
           <p className="inline-block rounded-full border border-zinc-300 px-3 py-1 text-xs font-bold">FAQ</p>
           <h2 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl">On vous <span className="cadre">répond</span></h2>
-          <p className="mt-3 text-zinc-600">Ce qu’il faut savoir avant de lancer votre serveur.</p>
+          <p className="mt-3 text-zinc-600">Ce qu’il faut savoir avant de brancher votre serveur.</p>
         </div>
         <div className="mt-10 space-y-2">
           {FAQ.map(([q, a], i) => (

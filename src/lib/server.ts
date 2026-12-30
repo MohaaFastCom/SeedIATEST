@@ -1,5 +1,6 @@
 // Serveur uniquement : utilise la clé service_role
 import { createClient } from "@supabase/supabase-js";
+import { FREE_TOKENS, OFFERS, type OfferId } from "./tokens";
 
 export const admin = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 
@@ -8,7 +9,6 @@ export async function userFrom(req: Request) {
   return token ? (await admin().auth.getUser(token)).data.user : null;
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const link = `<p><a href="${process.env.SITE_URL}/dashboard">Ouvrir le dashboard</a></p>`;
 
 async function send(to: string, subject: string, html: string) {
@@ -21,20 +21,12 @@ async function send(to: string, subject: string, html: string) {
   if (!res?.ok) console.error("Email non envoyé :", subject, res?.status);
 }
 
-export async function credits(uid: string) {
-  const { data: p } = await admin().from("profiles").select().eq("id", uid).single();
-  const pro = p?.pro_until && new Date(p.pro_until) > new Date();
-  return `${p?.free ?? 0} gratuit, ${p?.pack ?? 0} Pack Serveur${pro ? `, ${20 - p.pro_used}/20 Pro` : ""}`;
-}
+export const welcomeEmail = (to: string) => send(to, "Bienvenue sur SeedAI", `<p>Votre compte est prêt, avec ${FREE_TOKENS} tokens offerts.</p>${link}`);
 
-export const welcomeEmail = (to: string) => send(to, "Bienvenue sur SeedAI", "<p>Votre compte est prêt, avec 1 serveur offert.</p>");
-
-export const packReadyEmail = async (to: string, uid: string, name: string, summary: string) =>
-  send(to, "Votre pack SeedAI est prêt", `<h2>${esc(name)}</h2><p>${esc(summary)}</p>${link}<p>Crédits restants : ${await credits(uid)}</p>`);
-
-/** À appeler depuis le webhook de paiement (signature vérifiée), à l'achat et à chaque renouvellement. */
-export async function grantPurchase(uid: string, email: string, plan: "pack" | "pro", paymentId: string) {
-  const { data, error } = await admin().rpc("grant_plan", { uid, plan, payment: paymentId });
+/** Webhook Stripe uniquement (signature vérifiée). La ref Stripe garantit un seul crédit par paiement. */
+export async function grantTokens(uid: string, email: string | null, offer: OfferId, paymentId: string) {
+  const { tokens } = OFFERS[offer];
+  const { data, error } = await admin().rpc("token_move", { p_uid: uid, p_delta: tokens, p_reason: offer, p_ref: `stripe:${paymentId}` });
   if (error) throw error;
-  if (data) await send(email, plan === "pack" ? "Vos 5 packs sont disponibles" : "SeedAI Pro est actif", `<p>Merci. Crédits : ${await credits(uid)}</p>`);
+  if (data && email) await send(email, "Vos tokens SeedAI sont disponibles", `<p>Merci. ${tokens} tokens ont été ajoutés à votre compte.</p>${link}`);
 }

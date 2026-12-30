@@ -7,8 +7,8 @@ import Nav from "./ui/liquid-glass-navigation";
 
 const icon = (d: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d={d} /></svg>;
 const items = [
-  { id: "creer", label: "Créer", href: "/#creer", icon: icon("M12 5v14M5 12h14") },
-  { id: "contenu", label: "Dans le zip", href: "/#contenu", icon: icon("M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10") },
+  { id: "creer", label: "Live", href: "/#creer", icon: icon("M13 2L3 14h7l-1 8 10-12h-7z") },
+  { id: "contenu", label: "Aperçu", href: "/#contenu", icon: icon("M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10") },
   { id: "etapes", label: "Comment ça marche", href: "/#etapes", icon: icon("M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01") },
   { id: "pricing", label: "Tarifs", href: "/#pricing", icon: icon("M3 12l9-9h9v9l-9 9zM16 8h.01") },
 ];

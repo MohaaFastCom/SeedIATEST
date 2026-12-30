@@ -15,8 +15,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
   if (op === "pair") {
     const token = randomBytes(32).toString("hex");
     const { data } = await db.from("live_sessions").update({ token_hash: hash(token), code: null })
-      .eq("code", String(json.code).toUpperCase()).gt("created_at", new Date(Date.now() - 600_000).toISOString()).select("id").maybeSingle();
-    return data ? NextResponse.json({ token }) : fail("Code invalide ou expiré.", 404);
+      .eq("code", String(json.code).toUpperCase()).gt("created_at", new Date(Date.now() - 600_000).toISOString()).select("id,server_id").maybeSingle();
+    if (!data) return fail("Code invalide ou expiré.", 404);
+    // Un seul plugin actif par serveur : les anciens jetons sont révoqués
+    if (data.server_id) await db.from("live_sessions").update({ token_hash: null }).eq("server_id", data.server_id).neq("id", data.id);
+    return NextResponse.json({ token });
   }
   const token = req.headers.get("authorization")?.replace("Bearer ", "") ?? "";
   const { data: s } = await db.from("live_sessions").select("id").eq("token_hash", hash(token))
@@ -38,6 +41,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
     const { data: t } = await db.from("live_tasks").select("results").eq("id", taskId).eq("session_id", s.id).eq("status", "running").maybeSingle();
     if (!t) return fail("Tâche inconnue.", 404);
     await db.from("live_tasks").update({ results: [...t.results, step], status: done ? (step.ok ? "done" : "failed") : "running" }).eq("id", taskId);
+    // Échec dès la première action : rien n'a été appliqué, les tokens sont rendus
+    if (done && !step.ok && step.index === 0) await db.rpc("token_refund", { p_task: taskId });
     return NextResponse.json({ ok: true });
   }
   return fail("Route inconnue.", 404);

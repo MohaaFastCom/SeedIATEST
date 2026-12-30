@@ -82,6 +82,7 @@ final class Hud {
             .replace("%ping%", String.valueOf(p.getPing()))
             .replace("%kills%", String.valueOf(p.getStatistic(Statistic.PLAYER_KILLS)))
             .replace("%deaths%", String.valueOf(p.getStatistic(Statistic.DEATHS)))
+            .replace("%coins%", String.valueOf(plugin.getConfig().getInt("coins." + p.getUniqueId())))
             .replace("%rank%", rank).replace("%prefix%", prefix)
             .replace("%date%", LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
         return LegacyComponentSerializer.legacyAmpersand().deserialize(s);

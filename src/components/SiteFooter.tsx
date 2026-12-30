@@ -10,7 +10,7 @@ const noise = (x: number, y: number) => {
   const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 };
-const LINKS = [["Créer mon serveur", "/#creer"], ["Dans le zip", "/#contenu"], ["Comment ça marche", "/#etapes"], ["Dashboard", "/dashboard"], ["EULA Minecraft", "https://aka.ms/MinecraftEULA"]];
+const LINKS = [["Essayer en live", "/#creer"], ["Aperçu", "/#contenu"], ["Comment ça marche", "/#etapes"], ["Dashboard", "/dashboard"], ["SeedBridge.jar", "/SeedBridge.jar"], ["FAQ", "/#faq"], ["EULA Minecraft", "https://aka.ms/MinecraftEULA"]];
 
 export function SiteFooter() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -58,7 +58,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-8 px-4 pt-14">
         <div>
           <p className="font-pixel text-3xl">Seed<span className="text-grass-400">AI</span></p>
-          <p className="mt-2 max-w-xs text-sm text-zinc-400">Plugins, grades et réglages réunis dans un seul zip.</p>
+          <p className="mt-2 max-w-xs text-sm text-zinc-400">L’IA qui modifie votre serveur Minecraft en direct.</p>
         </div>
         <ul className="grid grid-cols-2 gap-x-10 gap-y-2 text-sm">
           {LINKS.map(([label, href]) => <li key={href}><a href={href} className="hover:text-grass-400">{label}</a></li>)}

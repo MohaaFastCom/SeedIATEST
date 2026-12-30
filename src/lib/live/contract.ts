@@ -1,12 +1,15 @@
 import { z } from "zod";
 export const MAX_BLOCKS = 50_000;
-const MATERIALS = ["STONE", "STONE_BRICKS", "OAK_PLANKS", "SPRUCE_PLANKS", "GLASS", "SANDSTONE", "QUARTZ_BLOCK", "DEEPSLATE_BRICKS"] as const;
+export const MATERIALS = ["STONE", "STONE_BRICKS", "OAK_PLANKS", "SPRUCE_PLANKS", "GLASS", "SANDSTONE", "QUARTZ_BLOCK", "DEEPSLATE_BRICKS"] as const;
 const PERMS = ["essentials.home", "essentials.sethome", "essentials.spawn", "essentials.tpa", "essentials.msg", "essentials.warp", "essentials.back", "essentials.kit"] as const;
 const size = (min: number) => z.int().min(min).max(64);
-const BLOCKS = ['AIR', 'STONE', 'SMOOTH_STONE', 'STONE_BRICKS', 'MOSSY_STONE_BRICKS', 'CRACKED_STONE_BRICKS', 'CHISELED_STONE_BRICKS', 'POLISHED_ANDESITE', 'POLISHED_DEEPSLATE', 'DEEPSLATE_BRICKS', 'DEEPSLATE_TILES', 'BRICKS', 'OAK_PLANKS', 'SPRUCE_PLANKS', 'DARK_OAK_PLANKS', 'OAK_LOG', 'SPRUCE_LOG', 'STRIPPED_OAK_LOG', 'QUARTZ_BLOCK', 'QUARTZ_PILLAR', 'QUARTZ_BRICKS', 'SMOOTH_QUARTZ', 'SANDSTONE', 'SMOOTH_SANDSTONE', 'PRISMARINE_BRICKS', 'DARK_PRISMARINE', 'GLASS', 'LIGHT_BLUE_STAINED_GLASS', 'LIME_STAINED_GLASS', 'WHITE_CONCRETE', 'BLACK_CONCRETE', 'GRAY_CONCRETE', 'LIME_CONCRETE', 'GREEN_CONCRETE', 'RED_CONCRETE', 'BLUE_CONCRETE', 'YELLOW_CONCRETE', 'PURPLE_CONCRETE', 'GRASS_BLOCK', 'MOSS_BLOCK', 'SEA_LANTERN', 'GLOWSTONE', 'LANTERN', 'END_ROD', 'STONE_BRICK_SLAB', 'SMOOTH_STONE_SLAB', 'OAK_SLAB'] as const;
+export const BLOCKS = ['AIR', 'STONE', 'SMOOTH_STONE', 'STONE_BRICKS', 'MOSSY_STONE_BRICKS', 'CRACKED_STONE_BRICKS', 'CHISELED_STONE_BRICKS', 'POLISHED_ANDESITE', 'POLISHED_DEEPSLATE', 'DEEPSLATE_BRICKS', 'DEEPSLATE_TILES', 'BRICKS', 'OAK_PLANKS', 'SPRUCE_PLANKS', 'DARK_OAK_PLANKS', 'OAK_LOG', 'SPRUCE_LOG', 'STRIPPED_OAK_LOG', 'QUARTZ_BLOCK', 'QUARTZ_PILLAR', 'QUARTZ_BRICKS', 'SMOOTH_QUARTZ', 'SANDSTONE', 'SMOOTH_SANDSTONE', 'PRISMARINE_BRICKS', 'DARK_PRISMARINE', 'GLASS', 'LIGHT_BLUE_STAINED_GLASS', 'LIME_STAINED_GLASS', 'WHITE_CONCRETE', 'BLACK_CONCRETE', 'GRAY_CONCRETE', 'LIME_CONCRETE', 'GREEN_CONCRETE', 'RED_CONCRETE', 'BLUE_CONCRETE', 'YELLOW_CONCRETE', 'PURPLE_CONCRETE', 'GRASS_BLOCK', 'MOSS_BLOCK', 'SEA_LANTERN', 'GLOWSTONE', 'LANTERN', 'END_ROD', 'STONE_BRICK_SLAB', 'SMOOTH_STONE_SLAB', 'OAK_SLAB'] as const;
 const coord = z.int().min(0).max(63);
 const part = z.strictObject({ shape: z.enum(["box", "hollow", "walls", "cylinder", "ring"]), block: z.enum(BLOCKS), x: coord, y: coord, z: coord, w: size(1), h: size(1), d: size(1) });
 const lines = (max: number, length: number) => z.array(z.string().max(length)).max(max);
+const effect = z.strictObject({ kind: z.enum(["message", "title", "give", "effect", "coins", "heal", "spawn"]), value: z.string().max(120), amount: z.int().min(0).max(100000) });
+const button = z.strictObject({ label: z.string().min(1).max(48), icon: z.string().max(40), cost: z.int().min(0).max(100000), cooldown: z.int().min(0).max(604800), effects: z.array(effect).min(1).max(10) });
+const element = z.strictObject({ trigger: z.enum(["npc", "item", "join"]), name: z.string().min(1).max(48), icon: z.string().max(40), buttons: z.array(button).min(1).max(27) });
 export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.enum(["spawn_structure"]), structure: z.enum(["house", "tower", "wall", "platform", "arena"]), material: z.enum(MATERIALS), width: size(3), height: size(1), depth: size(3) }),
   z.strictObject({ type: z.enum(["set_gamerule"]), rule: z.enum(["keepInventory", "doDaylightCycle", "doWeatherCycle", "mobGriefing", "doMobSpawning", "fallDamage", "randomTickSpeed"]), value: z.union([z.boolean(), z.int().min(0).max(100)]) }),
@@ -17,6 +20,7 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.enum(["create_game_menu"]), title: z.string().min(1).max(32), itemName: z.string().min(1).max(32), games: z.array(z.strictObject({ mode: z.enum(["parkour", "tntrun", "spleef", "skywars", "bedwars", "duel"]), name: z.string().min(1).max(32), description: z.string().max(60), block: z.enum(BLOCKS), size: z.int().min(8).max(30) })).min(1).max(7) }),
   z.strictObject({ type: z.enum(["set_sidebar"]), title: z.string().max(32), lines: lines(15, 64).min(1) }),
   z.strictObject({ type: z.enum(["set_tablist"]), header: lines(4, 64), footer: lines(4, 64), nameFormat: z.string().max(48) }),
+  z.strictObject({ type: z.enum(["create_system"]), name: z.string().max(48), coinsPerKill: z.int().min(0).max(1000), coinsPerMob: z.int().min(0).max(100), elements: z.array(element).min(1).max(8) }),
   z.strictObject({ type: z.enum(["undo_last"]) }),
 ]).superRefine((a, ctx) => {
   if (a.type === "set_gamerule" && (typeof a.value === "number") !== (a.rule === "randomTickSpeed"))
@@ -31,8 +35,9 @@ export const label = (a: Action) =>
   a.type === "spawn_structure" ? `Construire ${a.structure} ${a.width}×${a.height}×${a.depth} en ${a.material}`
   : a.type === "set_gamerule" ? `Gamerule ${a.rule} = ${a.value}`
   : a.type === "configure_luckperms_group" ? `Grade ${a.group}`
-  : a.type === "build_custom" ? `Construire ${a.name} (${a.parts.length} éléments)`
+  : a.type === "build_custom" ? `Construire ${a.name}`
   : a.type === "set_sidebar" ? `Scoreboard « ${a.title} »`
   : a.type === "set_tablist" ? "TAB personnalisé"
   : a.type === "create_game_menu" ? `Menu « ${a.title} » : ${a.games.map((g) => g.name).join(", ")}`
+  : a.type === "create_system" ? `Système « ${a.name} » (${a.elements.map((e) => e.name).join(", ")})`
   : a.type === "send_title" ? `Titre « ${a.title} »` : "Annuler la dernière opération";

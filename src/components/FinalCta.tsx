@@ -17,10 +17,10 @@ export function FinalCta() {
       <Block className="right-[18%] bottom-16 w-16 max-sm:hidden" />
       <Block className="bottom-10 left-[17%] w-12" />
       <h2 className="relative text-5xl font-medium leading-[1.05] tracking-tight sm:text-7xl">
-        Tout est <span className="font-pixel tracking-normal">prêt.</span><br />Lancez votre serveur.
+        Tout est <span className="font-pixel tracking-normal">prêt.</span><br />Branchez votre serveur.
       </h2>
-      <p className="relative mt-6 text-zinc-400">Plugins, grades et réglages réunis dans un seul zip.</p>
-      <a href="#creer" className="relative mt-8 inline-block rounded-xl bg-grass-500 px-6 py-3.5 font-semibold text-black shadow-[0_4px_0_var(--color-grass-800)] hover:bg-grass-400 active:translate-y-1 active:shadow-none">Créer mon serveur</a>
+      <p className="relative mt-6 text-zinc-400">SeedBridge.jar dans plugins/, /seed pair en jeu, et l’IA agit en direct.</p>
+      <a href="/SeedBridge.jar" download className="relative mt-8 inline-block rounded-xl bg-grass-500 px-6 py-3.5 font-semibold text-black shadow-[0_4px_0_var(--color-grass-800)] hover:bg-grass-400 active:translate-y-1 active:shadow-none">Télécharger SeedBridge.jar</a>
     </section>
   );
 }

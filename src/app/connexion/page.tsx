@@ -6,10 +6,10 @@ import { HeroBackground } from "@/components/HeroBackground";
 import { supabase } from "@/lib/supabase";
 
 const SLIDES = [
-  ["Votre serveur,", "en une phrase", "Décrivez votre idée, SeedAI prépare le zip.", ["Survie", "8 joueurs"], ["Créatif", "5 amis"], ["Chill", "10 joueurs"]],
-  ["Vos plugins,", "déjà rangés", "Les .jar compatibles arrivent dans plugins/ (PaperMC).", ["LuckPerms", "Grades"], ["EssentialsX", "Commandes"], ["WorldEdit", "Construction"]],
-  ["Vos grades,", "déjà créés", "Des préfixes colorés, prêts dès le premier démarrage.", ["Joueur", "Base"], ["VIP", "Bonus"], ["Admin", "Gestion"]],
-  ["Déposez le zip,", "et jouez", "Chez l’hébergeur de votre choix.", ["1. Envoyez", "à la racine"], ["2. Décompressez", "tout"], ["3. Démarrez", "le serveur"]],
+  ["Votre serveur,", "en direct", "Décrivez un changement, SeedAI l’applique en jeu.", ["Arène", "en pierre"], ["Règles", "gamerules"], ["Grades", "LuckPerms"]],
+  ["Un seul fichier,", "c’est tout", "SeedBridge.jar est gratuit.", ["1. Glissez", "dans plugins/"], ["2. Démarrez", "le serveur"], ["3. Tapez", "/seed pair"]],
+  ["Une erreur ?", "Undo", "La dernière opération s’annule en un clic.", ["Blocs", "restaurés"], ["Règles", "rétablies"], ["Grades", "annulés"]],
+  ["100 tokens", "offerts", "À la création de votre compte.", ["Gratuit", "100 tokens"], ["Pack", "500 tokens"], ["Mensuel", "1 500 / mois"]],
 ] as const;
 const field = "w-full rounded-xl bg-[#eef6ea] px-4 py-3 outline-none focus:ring-2 focus:ring-grass-500";
 
@@ -35,8 +35,8 @@ export default function Connexion() {
 
   const done = (error: { message: string } | null, ok = "") => setMessage(error ? error.message : ok);
 
-  // retour au site, qui relance la génération en attente
-  const enter = () => router.push(localStorage.getItem("seedai-pending") ? "/#creer" : "/");
+  // une phrase en attente ouvre directement le dashboard
+  const enter = () => router.push(localStorage.getItem("seedai-prompt") ? "/dashboard" : "/");
 
   async function submit(e: FormEvent) {
     e.preventDefault();

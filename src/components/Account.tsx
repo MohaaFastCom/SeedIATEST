@@ -11,8 +11,7 @@ export function Account() {
       const { data: p } = await supabase.from("profiles").select().single();
       if (!p) return;
       if (!p.welcomed) fetch("/api/welcome", { method: "POST", headers: { Authorization: `Bearer ${session.access_token}` } });
-      const pro = p.pro_until && new Date(p.pro_until) > new Date();
-      setLabel([p.free && `${p.free} gratuit`, p.pack && `${p.pack} Pack`, pro && `${20 - p.pro_used}/20 Pro`].filter(Boolean).join(" · ") || "0 crédit");
+      setLabel(`${p.tokens ?? 0} tokens`);
     }
     const { data } = supabase.auth.onAuthStateChange(() => void setTimeout(load, 0));
     addEventListener("credits", load);

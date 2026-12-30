@@ -122,6 +122,10 @@ final class Pvp implements Listener {
         m.lobby = m.center.clone().add(0.5, 21, 0.5);
         for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) for (int y = 20; y <= 22; y++)
             if (y == 20 || Math.abs(x) == 5 || Math.abs(z) == 5) { Location at = m.center.clone().add(x, y, z); set(m, at, Material.LIGHT_BLUE_STAINED_GLASS); m.glass.add(at.getBlock()); }
+        for (int x : new int[] {-5, 5}) for (int z : new int[] {-5, 5}) for (int y = 21; y <= 24; y++) {
+            Location at = m.center.clone().add(x, y, z);
+            set(m, at, y == 24 ? Material.SEA_LANTERN : Material.QUARTZ_PILLAR); m.glass.add(at.getBlock());
+        }
         return m;
     }
 
@@ -181,6 +185,10 @@ final class Pvp implements Listener {
                     bed.setPart(part); bed.setFacing(BlockFace.SOUTH);
                     b.setBlockData(bed, false); m.map.add(b); m.beds.put(b, slot);
                 }
+                Villager npc = m.center.getWorld().spawn(m.spawns.get(slot).clone().add(2, 0, -2), Villager.class);
+                npc.setAI(false); npc.setInvulnerable(true); npc.setPersistent(false);
+                npc.customName(text("&a&lBoutique")); npc.setCustomNameVisible(true);
+                npc.addScoreboardTag("seedai_shop");
             }
             Player p = Bukkit.getPlayer(id);
             if (p != null) respawn(p, m);
@@ -203,7 +211,7 @@ final class Pvp implements Listener {
         matches.remove(m.index);
         for (Block b : m.map) if (b.getState() instanceof org.bukkit.block.Chest chest) chest.getBlockInventory().clear();
         m.map.forEach(b -> b.setType(Material.AIR, false));
-        m.center.getWorld().getNearbyEntities(m.center, 60, 60, 60, e -> e instanceof Item || e instanceof AbstractArrow).forEach(Entity::remove);
+        m.center.getWorld().getNearbyEntities(m.center, 60, 60, 60, e -> e instanceof Item || e instanceof AbstractArrow || e.getScoreboardTags().contains("seedai_shop")).forEach(Entity::remove);
     }
 
     void end() {
@@ -285,10 +293,20 @@ final class Pvp implements Listener {
     @EventHandler public void onUse(PlayerInteractEvent e) {
         if (!e.getAction().isRightClick() || !"shop".equals(plugin.games.tag(e.getItem()))) return;
         e.setCancelled(true);
+        shop(e.getPlayer());
+    }
+
+    @EventHandler public void onNpc(PlayerInteractEntityEvent e) {
+        if (!e.getRightClicked().getScoreboardTags().contains("seedai_shop")) return;
+        e.setCancelled(true);
+        Bukkit.getScheduler().runTask(plugin, () -> shop(e.getPlayer()));
+    }
+
+    private void shop(Player p) {
         Shop shop = new Shop();
         shop.inventory = Bukkit.createInventory(shop, 9, text("&aBoutique"));
         for (Offer o : OFFERS) shop.inventory.addItem(plugin.games.item("offer", o.item(), "&f" + o.amount() + "x " + o.item().name(), "&7" + o.price() + " " + o.money().name()));
-        e.getPlayer().openInventory(shop.inventory);
+        p.openInventory(shop.inventory);
     }
 
     @EventHandler public void onClick(InventoryClickEvent e) {

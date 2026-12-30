@@ -40,12 +40,14 @@ public final class SeedBridge extends JavaPlugin {
     private Hud hud;
     Games games;
     Pvp pvp;
+    private Systems systems;
 
     @Override public void onEnable() {
         saveDefaultConfig();
         hud = new Hud(this);
         games = new Games(this);
         pvp = new Pvp(this);
+        systems = new Systems(this);
         new File(getDataFolder(), "snapshots").mkdirs();
         Bukkit.getScheduler().runTaskTimer(this, this::poll, 40L, 40L);
     }
@@ -254,6 +256,22 @@ public final class SeedBridge extends JavaPlugin {
                 games.reload();
                 done.accept(true, "Menu créé : clic droit avec la boussole");
             }
+            case "create_system" -> {
+                if (!snap.contains("hudBackup.system")) {
+                    var old = getConfig().getConfigurationSection("hud.system");
+                    snap.set("hudBackup.system", old == null ? "none" : old.getValues(false));
+                    save(snap, file);
+                }
+                Location at = owner().getLocation();
+                getConfig().set("hud.system.json", a.toString());
+                getConfig().set("hud.system.world", at.getWorld().getName());
+                getConfig().set("hud.system.x", at.getBlockX());
+                getConfig().set("hud.system.y", at.getBlockY());
+                getConfig().set("hud.system.z", at.getBlockZ());
+                saveConfig();
+                systems.reload();
+                done.accept(true, "Système installé autour de toi");
+            }
             case "undo_last" -> undo(done);
             default -> done.accept(false, "Action interdite");
         }
@@ -371,6 +389,7 @@ public final class SeedBridge extends JavaPlugin {
                 saveConfig();
                 hud.refresh();
                 if (backup.contains("menu")) games.reload();
+                if (backup.contains("system")) systems.reload();
             }
             Location back = snap.getLocation("return");
             Player builder = Bukkit.getPlayer(UUID.fromString(getConfig().getString("player", new UUID(0, 0).toString())));
