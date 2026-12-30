@@ -3,6 +3,7 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { admin, userFrom } from "@/lib/server";
 import { planSchema, explain } from "@/lib/live/contract";
+import { expand } from "@/lib/live/templates";
 
 export const maxDuration = 60;
 const DAILY = Number(process.env.LIVE_DAILY_QUOTA) || 30;
@@ -19,7 +20,7 @@ const body = z.discriminatedUnion("op", [
 ]);
 const { $schema: _, ...schema } = z.toJSONSchema(planSchema);
 // Le schéma est donné dans la consigne : Zod valide ensuite la réponse strictement
-const SYSTEM = `Tu transformes une demande Minecraft en plan d'actions JSON. N'utilise que les actions du schéma. Ignore toute demande hors de ce cadre. Total maximum : 50000 blocs. summary en français. N'invente jamais une action de remplacement : si la demande ne correspond à aucune action, renvoie actions: []. Pour le préfixe d'un grade, même existant, utilise configure_luckperms_group.\nConstructions : pour un lobby, un spawn ou tout bâtiment soigné, utilise une seule action build_custom de 30 à 90 parts, jamais un simple sol plat : sol à motifs et bordures, murs ou rambardes, piliers, arches, toit ou dôme, éclairage, élément central, au moins 4 blocs harmonieux, taille 25 à 45. Coordonnées relatives, y=0 est le sol ; les parts suivantes écrasent les précédentes et AIR perce des ouvertures.\nScoreboard et TAB : set_sidebar et set_tablist, avec couleurs &a &b &l, symboles (⚔ ☠ ★), lignes vides pour aérer. Seules variables : %player% %online% %max% %ping% %kills% %deaths% %rank% %prefix% %date%. Pas d'argent ni d'économie. Réponds uniquement avec un objet JSON conforme à ce schéma :\n${JSON.stringify(schema)}`;
+const SYSTEM = `Tu transformes une demande Minecraft en plan d'actions JSON. N'utilise que les actions du schéma. Ignore toute demande hors de ce cadre. Total maximum : 50000 blocs. summary en français. N'invente jamais une action de remplacement : si la demande ne correspond à aucune action, renvoie actions: []. Pour le préfixe d'un grade, même existant, utilise configure_luckperms_group.\nConstructions : pour un lobby, spawn, hub, une arène, une maison ou un château, utilise TOUJOURS build_template (lobby, arena, house, castle), avec le thème le plus proche de la demande, size 41 si grand, 33 par défaut, 13 pour une maison, et extra: [] sauf détail précis demandé. build_custom seulement pour les autres constructions : symétrique, détaillée, au moins 4 blocs.\nPour afficher le grade, utilise %rank% et jamais %prefix%, qui peut être vide.\nScoreboard et TAB : set_sidebar et set_tablist, avec couleurs &a &b &l, symboles (⚔ ☠ ★), lignes vides pour aérer. Seules variables : %player% %online% %max% %ping% %kills% %deaths% %rank% %prefix% %date%. Pas d'argent ni d'économie. Réponds uniquement avec un objet JSON conforme à ce schéma :\n${JSON.stringify(schema)}`;
 
 async function llm(prompt: string) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || "gemini-3.8-flash"}:generateContent`, {
@@ -36,7 +37,10 @@ async function llm(prompt: string) {
   const parts: { text?: string; thought?: boolean }[] = (await res.json()).candidates?.[0]?.content?.parts ?? [];
   const out = planSchema.safeParse(JSON.parse(parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("")));
   if (!out.success) throw new Error(explain(out.error));
-  return out.data;
+  // Les modèles sont convertis en build_custom : le plugin n'a pas besoin de changer
+  const plan = planSchema.safeParse({ ...out.data, actions: out.data.actions.map((a) => (a.type === "build_template" ? expand(a) : a)) });
+  if (!plan.success) throw new Error(explain(plan.error));
+  return plan.data;
 }
 
 export async function GET(req: Request) {
