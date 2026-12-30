@@ -38,13 +38,17 @@ public final class SeedBridge extends JavaPlugin {
     private CompletableFuture<?> acks = CompletableFuture.completedFuture(null);
     private volatile boolean busy;
     private Hud hud;
+    private Games games;
 
     @Override public void onEnable() {
         saveDefaultConfig();
         hud = new Hud(this);
+        games = new Games(this);
         new File(getDataFolder(), "snapshots").mkdirs();
         Bukkit.getScheduler().runTaskTimer(this, this::poll, 40L, 40L);
     }
+
+    @Override public void onDisable() { if (games != null) games.end(); }
 
     private CompletableFuture<HttpResponse<String>> post(String op, JsonObject body) {
         HttpRequest req = HttpRequest.newBuilder(URI.create(getConfig().getString("url") + "/api/bridge/" + op))
@@ -224,6 +228,22 @@ public final class SeedBridge extends JavaPlugin {
                 hud.refresh();
                 done.accept(true, key.equals("sidebar") ? "Scoreboard affiché" : "TAB mis à jour");
             }
+            case "create_game_menu" -> {
+                if (!snap.contains("hudBackup.menu")) {
+                    var old = getConfig().getConfigurationSection("hud.menu");
+                    snap.set("hudBackup.menu", old == null ? "none" : old.getValues(false));
+                    save(snap, file);
+                }
+                Location at = owner().getLocation();
+                getConfig().set("hud.menu.json", a.toString());
+                getConfig().set("hud.menu.world", at.getWorld().getName());
+                getConfig().set("hud.menu.x", at.getBlockX());
+                getConfig().set("hud.menu.y", Math.min(at.getBlockY() + 40, at.getWorld().getMaxHeight() - 20));
+                getConfig().set("hud.menu.z", at.getBlockZ());
+                saveConfig();
+                games.reload();
+                done.accept(true, "Menu créé : clic droit avec la boussole");
+            }
             case "undo_last" -> undo(done);
             default -> done.accept(false, "Action interdite");
         }
@@ -330,6 +350,7 @@ public final class SeedBridge extends JavaPlugin {
                 }
                 saveConfig();
                 hud.refresh();
+                if (backup.contains("menu")) games.reload();
             }
             String objective = snap.getString("objective");
             if (objective != null) {
