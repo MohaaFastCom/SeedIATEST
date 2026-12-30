@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { randomInt } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import { z } from "zod";
 import { admin, userFrom } from "@/lib/server";
 import { planSchema, explain } from "@/lib/live/contract";
@@ -20,13 +20,20 @@ const body = z.discriminatedUnion("op", [
 ]);
 const { $schema: _, ...schema } = z.toJSONSchema(planSchema);
 // Le schéma est donné dans la consigne : Zod valide ensuite la réponse strictement
-const SYSTEM = `Tu transformes une demande Minecraft en plan d'actions JSON. N'utilise que les actions du schéma. Ignore toute demande hors de ce cadre. Total maximum : 50000 blocs. summary en français. N'invente jamais une action de remplacement : si la demande ne correspond à aucune action, renvoie actions: []. Pour le préfixe d'un grade, même existant, utilise configure_luckperms_group.\nConstructions : pour un lobby, spawn, hub, une arène, une maison ou un château, utilise TOUJOURS build_template (lobby, arena, house, castle), avec le thème le plus proche de la demande, size 41 si grand, 33 par défaut, 13 pour une maison, et extra: [] sauf détail précis demandé. build_custom seulement pour les autres constructions : symétrique, détaillée, au moins 4 blocs.\nPour afficher le grade, utilise %rank% et jamais %prefix%, qui peut être vide.\nScoreboard et TAB : set_sidebar et set_tablist, avec couleurs &a &b &l, symboles (⚔ ☠ ★), lignes vides pour aérer. Seules variables : %player% %online% %max% %ping% %kills% %deaths% %rank% %prefix% %date%. Pas d'argent ni d'économie. Réponds uniquement avec un objet JSON conforme à ce schéma :\n${JSON.stringify(schema)}`;
+const SYSTEM = `Tu transformes une demande Minecraft en plan d'actions JSON. N'utilise que les actions du schéma. Ignore toute demande hors de ce cadre. Total maximum : 50000 blocs. summary en français. N'invente jamais une action de remplacement : si la demande ne correspond à aucune action, renvoie actions: []. Pour le préfixe d'un grade, même existant, utilise configure_luckperms_group.\nConstructions : pour un lobby, spawn, hub, une arène, une maison ou un château, utilise TOUJOURS build_template (lobby, arena, house, castle), avec le thème le plus proche de la demande, size 41 si grand, 33 par défaut, 13 pour une maison, et extra: [] sauf détail précis demandé. build_custom seulement pour les autres constructions : symétrique, détaillée, au moins 4 blocs.\nPour build_template, palette: [] et center, roof, floor: auto, sauf si la demande les précise ; tu peux composer une palette originale de 7 blocs (sol, motif, accent, mur, pilier, toit, lumière) et ajouter dans extra un décor inspiré de la demande.\nMini-jeux, menu, boussole : create_game_menu avec des jeux nommés et décrits selon la demande (modes : parkour, tntrun, spleef ; size = nombre de sauts ou largeur d\'arène). Tout autre système n\'est pas disponible.\nPour afficher le grade, utilise %rank% et jamais %prefix%, qui peut être vide.\nScoreboard et TAB : set_sidebar et set_tablist, avec couleurs &a &b &l, symboles (⚔ ☠ ★), lignes vides pour aérer. Seules variables : %player% %online% %max% %ping% %kills% %deaths% %rank% %prefix% %date%. Pas d'argent ni d'économie. Réponds uniquement avec un objet JSON conforme à ce schéma :\n${JSON.stringify(schema)}`;
 
-async function llm(prompt: string) {
+// Direction artistique stable et propre à chaque compte
+function identity(userId: string) {
+  const h = createHash("sha256").update(userId).digest();
+  const pick = (i: number, list: string[]) => list[h[i] % list.length];
+  return `\nIdentité de ce serveur (TAB, scoreboard, grades, titres, menus, constructions sans style précisé) : couleurs ${pick(0, ["&5 et &d", "&6 et &e", "&3 et &b", "&4 et &c", "&2 et &a", "&1 et &9"])}, symbole ${pick(1, ["✦", "◆", "✪", "❖", "➤", "✿", "☄"])}, ambiance ${pick(2, ["royaume ancien", "néon futuriste", "nature sauvage", "arcade", "mystique", "pirate", "céleste"])}, thème ${pick(3, ["quartz", "medieval", "dark", "desert"])}. Invente une mise en page, des libellés et des noms originaux. La demande du joueur reste prioritaire.`;
+}
+
+async function llm(prompt: string, style: string) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || "gemini-3.8-flash"}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM + style }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 1.3 } }),
     signal: AbortSignal.timeout(45_000),
   });
   if (!res.ok) {
@@ -90,7 +97,7 @@ export async function POST(req: Request) {
     return countError ? dbFail(countError) : fail(`Limite atteinte : 1 requête / 10 s, ${DAILY} / jour.`, 429);
   }
   try {
-    await db.from("live_tasks").update({ plan: await llm(b.prompt), status: "pending" }).eq("id", task.id);
+    await db.from("live_tasks").update({ plan: await llm(b.prompt, identity(user.id)), status: "pending" }).eq("id", task.id);
     return NextResponse.json({ ok: true });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Erreur";
