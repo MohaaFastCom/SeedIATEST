@@ -8,7 +8,7 @@ on:
       - ".github/workflows/build-plugin.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -30,3 +30,13 @@ jobs:
           name: SeedBridge
           path: plugin/build/libs/SeedBridge.jar
           if-no-files-found: error
+      - name: Publier le jar sur le site (public/SeedBridge.jar)
+        if: github.ref_name == github.event.repository.default_branch
+        run: |
+          git rm -r -q --ignore-unmatch page.tsx src/app/api/edit src/app/api/generate src/app/pack src/components/AuthModal.tsx src/components/FileExplorer.tsx src/components/MotdPreview.tsx src/components/PackResult.tsx src/components/SeedThinking.tsx src/lib/install.ts src/lib/types.ts src/lib/zip.ts
+          mkdir -p public
+          cp plugin/build/libs/SeedBridge.jar public/SeedBridge.jar
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/SeedBridge.jar
+          git diff --cached --quiet || (git commit -m "SeedBridge.jar à jour" && git push)
