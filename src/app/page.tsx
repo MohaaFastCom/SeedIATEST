@@ -59,7 +59,7 @@ export default function Home() {
       <SiteHeader active="creer" />
 
       <main className="space-y-2 sm:space-y-3">
-        <section id="creer" className="sky relative min-h-[calc(100svh-1.5rem)] overflow-hidden rounded-3xl px-4 pb-52 pt-36 md:pt-28 text-center">
+        <section id="creer" className="sky relative min-h-[calc(100svh-1.5rem)] overflow-hidden rounded-3xl px-4 pb-64 pt-36 lg:pt-28 text-center">
           <i aria-hidden className="cloud left-[6%] top-40" /><i aria-hidden className="cloud right-[12%] top-64" style={{ animationDelay: "-20s" }} />
           <i aria-hidden className="cloud left-[18%] top-24 scale-50" style={{ animationDelay: "-7s" }} />
           <i aria-hidden className="cloud right-[4%] top-[26rem] scale-75" style={{ animationDelay: "-11s" }} />

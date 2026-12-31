@@ -47,54 +47,57 @@ export function Pricing({ onSelectPlan, defaultPlanId = "pack" }: { onSelectPlan
   }
 
   return (
-    <section id="pricing" className="scroll-mt-20 rounded-3xl bg-[#17191f] px-4 py-24 text-center">
-      <h2 className="display text-4xl leading-tight sm:text-5xl">Choisissez<br /><span className="text-grass-400">votre pack.</span></h2>
-      <p className="mx-auto mt-6 max-w-xl rounded-2xl border border-grass-500/40 bg-grass-500/10 px-5 py-3 text-grass-300">SeedAI agit sur votre serveur via SeedBridge.jar, sans l’héberger.</p>
+    <section id="pricing" className="sky relative scroll-mt-20 overflow-hidden rounded-3xl px-4 pb-52 pt-24 text-center">
+      <i aria-hidden className="cloud left-[5%] top-24" /><i aria-hidden className="cloud right-[7%] top-48 scale-75" style={{ animationDelay: "-8s" }} />
+      <div aria-hidden className="floor" />
+      <div className="relative">
+      <h2 className="display text-5xl text-white [text-shadow:0_4px_0_rgb(10_50_110/.35)] sm:text-7xl">Choisissez<br />votre pack.</h2>
+      <p className="mx-auto mt-6 max-w-xl rounded-2xl bg-white px-5 py-3 font-semibold text-[#08254a] shadow-[0_4px_0_#a9bdd6]">SeedAI agit sur votre serveur via SeedBridge.jar, sans l’héberger.</p>
       <ul className="mx-auto mt-12 grid max-w-md gap-5 text-left lg:max-w-5xl lg:grid-cols-3">
         {PLANS.map((p) => {
           const hot = p.id === "pack", on = p.id === selected;
           return (
             <li key={p.id} onPointerMove={tilt} onPointerLeave={(e) => ((e.currentTarget.firstElementChild as HTMLElement).style.transform = "")}>
-              <article className={`group relative flex h-full flex-col rounded-3xl border p-6 transition duration-200 ${hot ? "bg-gradient-to-b from-[#163a0d] to-[#22252d] to-60%" : "bg-[#22252d]"} ${on ? "border-grass-400 shadow-[0_0_50px_-10px_rgb(142_229_63/0.6)]" : "border-white/10"}`}>
-                {hot && <span aria-hidden className="halo" />}
+              <article className={`group relative flex h-full flex-col rounded-3xl border-4 border-t-[14px] bg-white p-6 text-[#14181f] transition duration-200 ${on ? "border-grass-500 shadow-[0_10px_0_#3d7f1c,0_28px_40px_-12px_rgb(10_60_120/.5)]" : "border-white border-t-grass-500 shadow-[0_10px_0_#a9bdd6]"}`}>
                 <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[radial-gradient(220px_circle_at_var(--x,50%)_var(--y,50%),rgb(180_245_106/0.14),transparent_70%)] opacity-0 transition-opacity group-hover:opacity-100" />
                 <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                  <span className={`rounded-full px-3 py-1 ${hot ? "bg-grass-400 text-black" : "border border-white/15 text-zinc-300"}`}>{p.badge}</span>
-                  {on && <span className="text-grass-300">✓ Sélectionné</span>}
+                  <span className={`rounded-full px-3 py-1 ${hot ? "bg-grass-400 text-black" : "bg-zinc-100 text-zinc-700"}`}>{p.badge}</span>
+                  {on && <span className="text-green-700">✓ Sélectionné</span>}
                 </div>
-                <h3 className="mt-6 text-lg font-semibold text-white">{p.name}</h3>
-                <p className="mt-2 font-pixel text-5xl text-white">{p.price}</p>
-                <p className="mt-1 text-sm text-zinc-400">{p.period}</p>
-                <div className="mt-5 rounded-2xl border border-[#22c55e]/25 bg-[#0a140d]/80 p-4">
-                  <p className="text-xs text-zinc-400">Les 100 tokens reviennent à</p>
-                  <p className="mt-1 font-pixel text-3xl text-white">{p.unit}</p>
+                <h3 className="mt-6 text-lg font-bold">{p.name}</h3>
+                <p className="mt-2 font-pixel text-5xl">{p.price}</p>
+                <p className="mt-1 text-sm text-zinc-500">{p.period}</p>
+                <div className="mt-5 rounded-2xl bg-[#eef8e8] p-4">
+                  <p className="text-xs text-zinc-600">Les 100 tokens reviennent à</p>
+                  <p className="mt-1 font-pixel text-3xl">{p.unit}</p>
                   <div aria-hidden className="mt-3 grid grid-cols-10 gap-1">
-                    {Array.from({ length: 20 }, (_, i) => <span key={i} className={`aspect-square rounded-[3px] ${i < p.lit ? "bg-[#4ade80] shadow-[0_0_8px_rgb(34_197_94/0.8)]" : "bg-[#1a2e22]/80"}`} />)}
+                    {Array.from({ length: 20 }, (_, i) => <span key={i} className={`aspect-square rounded-[3px] ${i < p.lit ? "border-t-4 border-grass-500 bg-[#8a5a33]" : "bg-[#d6e6cd]"}`} />)}
                   </div>
-                  <p className="mt-3 text-xs text-zinc-400">{p.legend}</p>
+                  <p className="mt-3 text-xs text-zinc-600">{p.legend}</p>
                 </div>
-                <ul className="mb-8 mt-6 space-y-3 text-sm text-zinc-300">
-                  {p.features.map((f) => <li key={f} className="flex gap-2"><span aria-hidden className="text-grass-400">✓</span>{f}</li>)}
+                <ul className="mb-8 mt-6 space-y-3 text-sm text-zinc-700">
+                  {p.features.map((f) => <li key={f} className="flex gap-2"><span aria-hidden className="font-bold text-green-700">✓</span>{f}</li>)}
                 </ul>
                 <div className="relative mt-auto">
                   {hot
-                    ? <GlowButton className="w-full" onClick={() => choose(p.id)}>{p.cta}</GlowButton>
-                    : <button type="button" onClick={() => choose(p.id)} className="min-h-12 w-full rounded-full border border-white/15 font-semibold text-white hover:border-grass-400">{p.cta}</button>}
+                    ? <GlowButton className="min-h-12 w-full !bg-grass-400 !shadow-[0_4px_0_#3d7f1c]" onClick={() => choose(p.id)}>{p.cta}</GlowButton>
+                    : <button type="button" onClick={() => choose(p.id)} className="block-btn min-h-12 w-full">{p.cta}</button>}
                 </div>
               </article>
             </li>
           );
         })}
       </ul>
-      <p role="status" className="mt-4 min-h-6 text-sm text-grass-300">{notice}</p>
-      <p className="mt-2 text-sm text-zinc-400">Paiement par CB, Apple Pay, etc. via Stripe. Abonnement sans engagement.</p>
+      <p role="status" className="mt-4 min-h-6 text-sm font-semibold text-[#08254a]">{notice}</p>
+      <p className="mt-2 text-sm font-medium text-[#08254a]">Paiement par CB, Apple Pay, etc. via Stripe. Abonnement sans engagement.</p>
       <div className="mx-auto mt-12 max-w-2xl space-y-2 text-left">
         {FAQ.map(([q, a]) => (
-          <details key={q} className="group rounded-2xl border border-white/10 bg-[#22252d] px-5">
-            <summary className="flex cursor-pointer list-none justify-between gap-4 py-4 font-medium text-white [&::-webkit-details-marker]:hidden">{q}<span aria-hidden className="text-grass-400 transition-transform group-open:rotate-45">+</span></summary>
-            <p className="pb-4 text-sm text-zinc-400">{a}</p>
+          <details key={q} className="group rounded-2xl bg-white px-5 shadow-[0_4px_0_#a9bdd6]">
+            <summary className="flex cursor-pointer list-none justify-between gap-4 py-4 font-medium [&::-webkit-details-marker]:hidden">{q}<span aria-hidden className="text-green-700 transition-transform group-open:rotate-45">+</span></summary>
+            <p className="pb-4 text-sm text-zinc-600">{a}</p>
           </details>
         ))}
+      </div>
       </div>
     </section>
   );

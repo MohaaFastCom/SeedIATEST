@@ -1,43 +1,72 @@
-/** Décor pixel art : maison, arbres et joueurs posés sur l'herbe */
-type R = [x: number, y: number, w: number, h: number, c: string];
-const px = (list: R[]) => list.map(([x, y, width, height, fill], i) => <rect key={i} {...{ x, y, width, height, fill }} />);
+/** Décor voxel 3D (vue isométrique) : maison, arbres, joueurs et cochon */
+type Box = [x: number, y: number, z: number, w: number, d: number, h: number, color: string];
+const P = (x: number, y: number, z: number) => [x - y, (x + y) / 2 - z];
 
-const HOUSE: R[] = [
-  [110, 8, 16, 30, "#7d7d7d"], [106, 4, 24, 8, "#5f5f5f"],
-  [50, 10, 50, 12, "#b5482f"], [34, 22, 82, 12, "#a33e28"], [18, 34, 114, 12, "#b5482f"], [4, 46, 142, 12, "#8c3321"],
-  [16, 58, 118, 62, "#bc9458"], [16, 72, 118, 3, "#9c7740"], [16, 88, 118, 3, "#9c7740"], [16, 104, 118, 3, "#9c7740"],
-  [16, 58, 10, 62, "#5c4326"], [124, 58, 10, 62, "#5c4326"], [16, 112, 118, 8, "#777"],
-  [62, 76, 26, 44, "#6b4a26"], [66, 80, 18, 14, "#8fd3fb"], [80, 98, 4, 4, "#e8c14a"],
-  [32, 74, 22, 22, "#5c4326"], [35, 77, 16, 16, "#ffe58a"], [42, 77, 2, 16, "#5c4326"],
-  [96, 74, 22, 22, "#5c4326"], [99, 77, 16, 16, "#ffe58a"], [106, 77, 2, 16, "#5c4326"],
-];
-
-const TREE: R[] = [
-  [34, 62, 16, 58, "#6b4a26"], [34, 62, 5, 58, "#553a1d"],
-  [10, 28, 64, 40, "#3f8f24"], [22, 8, 40, 24, "#4ba32c"], [18, 40, 12, 12, "#357a1e"], [52, 30, 10, 10, "#5cb838"], [34, 14, 10, 10, "#5cb838"],
-];
-
-function Player({ shirt, hair, className, delay = "0s" }: { shirt: string; hair: string; className: string; delay?: string }) {
-  return (
-    <svg viewBox="0 0 24 48" shapeRendering="crispEdges" className={`absolute h-12 w-6 sm:h-16 sm:w-8 ${className}`} style={{ animationDelay: delay }}>
-      {px([
-        [4, 0, 16, 16, "#d9a47a"], [4, 0, 16, 5, hair], [7, 8, 3, 3, "#24395c"], [14, 8, 3, 3, "#24395c"],
-        [6, 16, 12, 18, shirt], [1, 16, 5, 7, shirt], [18, 16, 5, 7, shirt], [1, 23, 5, 11, "#d9a47a"], [18, 23, 5, 11, "#d9a47a"],
-        [6, 34, 5, 14, "#34417a"], [13, 34, 5, 14, "#34417a"],
-      ])}
-    </svg>
-  );
+function Voxels({ boxes, className, delay }: { boxes: Box[]; className: string; delay?: string }) {
+  const all: number[][] = [];
+  const shapes = boxes.map(([x, y, z, w, d, h, color], i) => {
+    const X = x + w, Y = y + d, Z = z + h;
+    const faces = [
+      { pts: [P(x, y, Z), P(X, y, Z), P(X, Y, Z), P(x, Y, Z)], shade: "#fff", o: 0.18 },
+      { pts: [P(x, Y, z), P(X, Y, z), P(X, Y, Z), P(x, Y, Z)], shade: "#000", o: 0.08 },
+      { pts: [P(X, y, z), P(X, Y, z), P(X, Y, Z), P(X, y, Z)], shade: "#000", o: 0.32 },
+    ];
+    return faces.map((f, j) => {
+      all.push(...f.pts);
+      const points = f.pts.join(" ");
+      return <g key={`${i}-${j}`}><polygon points={points} fill={color} /><polygon points={points} fill={f.shade} opacity={f.o} /></g>;
+    });
+  });
+  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+  const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+  return <svg viewBox={box.join(" ")} className={`absolute h-auto drop-shadow-[0_8px_4px_rgb(20_70_10/.35)] ${className}`} style={{ animationDelay: delay }}>{shapes}</svg>;
 }
+
+const WOOD = "#bc9458", LOG = "#6b4a26", ROOF = "#b5482f", STONE = "#8a8a8a", GLASS = "#ffe58a";
+const HOUSE: Box[] = [
+  [0, 0, 0, 10, 8, 1, STONE], [0, 0, 1, 10, 8, 2.5, WOOD], [0, 0, 3.5, 10, 8, 2.5, "#c9a266"],
+  [-0.2, 7.2, 0, 1, 1, 6, LOG], [9.2, 7.2, 0, 1, 1, 6, LOG], [9.2, -0.2, 0, 1, 1, 6, LOG],
+  [4, 8, 0, 2, 0.2, 4, LOG], [5.3, 8.2, 2, 0.4, 0.1, 0.4, "#e8c14a"],
+  [1.5, 8, 2, 1.8, 0.1, 2, GLASS], [6.8, 8, 2, 1.8, 0.1, 2, GLASS], [10, 3, 2, 0.1, 2.2, 2, GLASS],
+  ...[0, 1, 2, 3, 4].map((i): Box => [-1, -1 + i, 6 + i, 12, 10 - 2 * i, 1, i % 2 ? "#a33e28" : ROOF]),
+  [1.5, 2.5, 8, 1.6, 1.6, 5, STONE], [1.3, 2.3, 13, 2, 2, 0.6, "#666"],
+];
+
+const LEAF = "#3f8f24";
+const TREE: Box[] = [
+  [3, 3, 0, 2, 2, 6, LOG], [0, 0, 5, 8, 8, 2, LEAF], [0, 0, 7, 8, 8, 2, "#479c29"],
+  [1.5, 1.5, 9, 5, 5, 2, "#4ba32c"], [2.5, 2.5, 11, 3, 3, 1.5, "#5cb838"],
+];
+
+const player = (shirt: string, hair: string): Box[] => {
+  const skin = "#d9a47a", jean = "#3b4a96";
+  return [
+    [0, 1, 6.5, 1, 1.6, 1.5, shirt], [0, 1, 4, 1, 1.6, 2.5, skin],
+    [1, 1, 0, 1.45, 1.6, 4, jean], [2.55, 1, 0, 1.45, 1.6, 4, jean], [1, 1, 4, 3, 1.6, 4, shirt],
+    [4, 1, 4, 1, 1.6, 2.5, skin], [4, 1, 6.5, 1, 1.6, 1.5, shirt],
+    [1, 0.4, 8, 3, 3, 2.4, skin], [1, 0.4, 10.4, 3, 3, 0.8, hair],
+    [1.4, 3.4, 9.2, 0.6, 0.05, 0.6, "#24395c"], [3, 3.4, 9.2, 0.6, 0.05, 0.6, "#24395c"],
+  ];
+};
+
+const PINK = "#f0a5a2";
+const PIG: Box[] = [
+  [0, 0, 0, 1, 1, 1.5, PINK], [2, 0, 0, 1, 1, 1.5, PINK], [0, 4, 0, 1, 1, 1.5, PINK], [2, 4, 0, 1, 1, 1.5, PINK],
+  [0, 0, 1.5, 3, 5, 2.5, PINK], [-0.2, 4.5, 2.5, 3.4, 2.5, 3, PINK], [0.8, 7, 3, 1.4, 0.5, 1, "#d87f7f"],
+  [0.2, 7, 4.4, 0.6, 0.05, 0.6, "#222"], [2.2, 7, 4.4, 0.6, 0.05, 0.6, "#222"],
+];
 
 export function HeroScene() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-6 h-40">
-      <svg viewBox="0 0 150 120" shapeRendering="crispEdges" className="absolute bottom-3 left-[5%] w-28 sm:w-52">{px(HOUSE)}</svg>
-      <svg viewBox="0 0 84 120" shapeRendering="crispEdges" className="absolute bottom-4 right-[4%] w-16 sm:w-32">{px(TREE)}</svg>
-      <svg viewBox="0 0 84 120" shapeRendering="crispEdges" className="absolute bottom-10 right-[15%] w-20 max-md:hidden">{px(TREE)}</svg>
-      <Player shirt="#1fa7a7" hair="#4a2f1b" className="saute bottom-2 left-[37%] sm:left-[23%]" />
-      <Player shirt="#6aaa3a" hair="#c86a28" className="marche bottom-0 left-[46%] sm:left-[32%]" />
-      <Player shirt="#c0392b" hair="#222" className="saute bottom-3 right-[24%]" delay="-.7s" />
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-56">
+      <Voxels boxes={TREE} className="bottom-20 left-[1%] w-16 sm:w-28" />
+      <Voxels boxes={HOUSE} className="bottom-6 left-[6%] w-32 sm:w-64" />
+      <Voxels boxes={TREE} className="bottom-20 right-[13%] w-20 max-md:hidden" />
+      <Voxels boxes={TREE} className="bottom-6 right-[2%] w-20 sm:w-40" />
+      <Voxels boxes={player("#1fa7a7", "#4a2f1b")} className="saute bottom-6 left-[40%] w-9 sm:left-[28%] sm:w-14" />
+      <Voxels boxes={player("#6aaa3a", "#c86a28")} className="marche bottom-3 left-[50%] w-9 sm:left-[36%] sm:w-14" />
+      <Voxels boxes={player("#c0392b", "#222")} className="saute bottom-10 right-[24%] w-9 sm:w-14" delay="-.7s" />
+      <Voxels boxes={PIG} className="marche bottom-4 right-[34%] w-12 max-sm:hidden sm:w-20" delay="-3s" />
     </div>
   );
 }

@@ -77,3 +77,11 @@ body { background: #17191f; color: #e8efe6; }
 .marche { animation: marche 7s ease-in-out infinite alternate; }
 @keyframes marche { to { translate: 60px 0; } }
 @media (prefers-reduced-motion: reduce) { .saute, .marche { animation: none; } }
+
+/* Brillance sur les boutons */
+.block-btn { position: relative; overflow: hidden; }
+.block-btn::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgb(150 220 255 / .55), transparent); pointer-events: none; animation: brille 3.5s ease-in-out infinite; }
+.block-btn:hover::after { animation-duration: .9s; }
+.block-btn:disabled::after { display: none; }
+@keyframes brille { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .block-btn::after { display: none; } }
