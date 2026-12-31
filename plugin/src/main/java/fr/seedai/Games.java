@@ -83,14 +83,37 @@ final class Games implements Listener {
         JsonObject m = menu();
         if (m == null) return;
         Menu holder = new Menu();
-        holder.inventory = Bukkit.createInventory(holder, 9, text(m.get("title").getAsString()));
+        holder.inventory = Bukkit.createInventory(holder, 54, text(m.get("title").getAsString()));
         JsonArray games = m.getAsJsonArray("games");
         for (int i = 0; i < games.size() && i < 7; i++) {
             JsonObject g = games.get(i).getAsJsonObject();
             Material icon = switch (g.get("mode").getAsString()) { case "parkour" -> Material.FEATHER; case "tntrun" -> Material.TNT; case "skywars" -> Material.ENDER_PEARL; case "bedwars" -> Material.RED_BED; case "duel" -> Material.IRON_SWORD; default -> Material.DIAMOND_SHOVEL; };
-            holder.inventory.setItem(i + 1, item("game", icon, g.get("name").getAsString(), g.get("description").getAsString()));
+            holder.inventory.setItem(19 + i, item("game", icon, g.get("name").getAsString(), g.get("description").getAsString()));
         }
+        ItemStack head = item("info", Material.PLAYER_HEAD, "&e&lMon profil", "");
+        org.bukkit.inventory.meta.SkullMeta skull = (org.bukkit.inventory.meta.SkullMeta) head.getItemMeta();
+        skull.setOwningPlayer(p);
+        skull.lore(List.of(text("&7Victoires : &a" + plugin.getConfig().getInt("stats." + p.getUniqueId() + ".wins")), text("&7Éliminations : &a" + p.getStatistic(Statistic.PLAYER_KILLS)),
+            text("&7Morts : &c" + p.getStatistic(Statistic.DEATHS)), text("&7Pièces : &6" + plugin.getConfig().getInt("coins." + p.getUniqueId()))));
+        head.setItemMeta(skull);
+        holder.inventory.setItem(4, head);
+        ItemStack book = item("info", Material.BOOK, "&b&lRègles", "");
+        ItemMeta meta = book.getItemMeta();
+        List<Component> rules = new ArrayList<>();
+        if (m.has("rules")) m.getAsJsonArray("rules").forEach(r -> rules.add(text("&7• " + r.getAsString())));
+        else List.of("Pas de triche", "Respect des joueurs", "Pas d'alliance en solo", "/hub pour quitter").forEach(r -> rules.add(text("&7• " + r)));
+        meta.lore(rules);
+        book.setItemMeta(meta);
+        holder.inventory.setItem(48, book);
+        holder.inventory.setItem(50, item("info", Material.RED_BED, "&c&lRetour au lobby", "&7/hub"));
+        fill(holder.inventory);
         p.openInventory(holder.inventory);
+    }
+
+    /** Vitres de décoration dans les cases vides. */
+    void fill(Inventory inventory) {
+        ItemStack pane = item("info", Material.GRAY_STAINED_GLASS_PANE, " ", "");
+        for (int i = 0; i < inventory.getSize(); i++) if (inventory.getItem(i) == null) inventory.setItem(i, pane);
     }
 
     private void start(Player p, int index) {
@@ -104,6 +127,7 @@ final class Games implements Listener {
         int size = Math.max(8, Math.min(30, g.get("size").getAsInt()));
         World world = Bukkit.getWorld(plugin.getConfig().getString("hud.menu.world", "world"));
         if (world == null) return;
+        world = plugin.voidWorld();
         Location anchor = plugin.skySlot(world);
         boolean solo = mode.equals("parkour");
         Set<Block> blocks = solo ? null : arenas.get(index);
@@ -223,8 +247,9 @@ final class Games implements Listener {
         boolean menu = e.getInventory().getHolder() instanceof Menu;
         if (menu || playing(e.getWhoClicked())) e.setCancelled(true);
         if (menu && e.getWhoClicked() instanceof Player p) {
-            int index = e.getRawSlot() - 1;
-            Bukkit.getScheduler().runTask(plugin, () -> { p.closeInventory(); start(p, index); });
+            int slot = e.getRawSlot();
+            if (slot == 50) Bukkit.getScheduler().runTask(plugin, () -> plugin.lobby.send(p));
+            else if (slot >= 19 && slot < 26) Bukkit.getScheduler().runTask(plugin, () -> { p.closeInventory(); start(p, slot - 19); });
         }
     }
 

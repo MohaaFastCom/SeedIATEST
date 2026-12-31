@@ -109,12 +109,14 @@ final class Systems implements Listener {
         if (el == null) return;
         Gui gui = new Gui();
         gui.element = index;
-        gui.inventory = Bukkit.createInventory(gui, 27, text(el.get("name").getAsString()));
+        gui.inventory = Bukkit.createInventory(gui, 54, text(el.get("name").getAsString()));
+        int i = 0;
         for (JsonElement entry : el.getAsJsonArray("buttons")) {
             JsonObject b = entry.getAsJsonObject();
             int cost = b.get("cost").getAsInt();
-            gui.inventory.addItem(item(material(b.get("icon").getAsString(), Material.CHEST), b.get("label").getAsString(), cost > 0 ? "&e" + cost + " pièces" : "&aGratuit"));
+            gui.inventory.setItem(10 + i / 7 * 9 + i++ % 7, item(material(b.get("icon").getAsString(), Material.CHEST), b.get("label").getAsString(), cost > 0 ? "&e" + cost + " pièces" : "&aGratuit"));
         }
+        plugin.games.fill(gui.inventory);
         p.openInventory(gui.inventory);
     }
 
@@ -166,8 +168,8 @@ final class Systems implements Listener {
         if (!(e.getInventory().getHolder() instanceof Gui gui) || !(e.getWhoClicked() instanceof Player p)) return;
         e.setCancelled(true);
         JsonObject el = element(gui.element);
-        int slot = e.getRawSlot();
-        if (el != null && slot >= 0 && slot < el.getAsJsonArray("buttons").size()) use(p, gui.element, slot, el.getAsJsonArray("buttons").get(slot).getAsJsonObject());
+        int row = e.getRawSlot() / 9 - 1, col = e.getRawSlot() % 9 - 1, slot = row * 7 + col;
+        if (el != null && row >= 0 && col >= 0 && col < 7 && slot < el.getAsJsonArray("buttons").size()) use(p, gui.element, slot, el.getAsJsonArray("buttons").get(slot).getAsJsonObject());
     }
 
     @EventHandler public void onCommand(PlayerCommandPreprocessEvent e) {

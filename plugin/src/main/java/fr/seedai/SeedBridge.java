@@ -45,6 +45,7 @@ public final class SeedBridge extends JavaPlugin {
     private Systems systems;
 
     @Override public void onEnable() {
+        voidWorld(); // avant toute lecture de la config : elle contient des positions de ce monde
         saveDefaultConfig();
         hud = new Hud(this);
         games = new Games(this);
@@ -118,6 +119,31 @@ public final class SeedBridge extends JavaPlugin {
         };
         try { apply(actions.get(i).getAsJsonObject(), snap, file, done); }
         catch (Exception e) { done.accept(false, "Erreur : " + e.getMessage()); }
+    }
+
+    /** Monde vide : aucun sol visible sous les lobbys et les arènes. */
+    World voidWorld() {
+        World world = Bukkit.getWorld("seedai");
+        if (world != null) return world;
+        world = new WorldCreator("seedai").generator(new org.bukkit.generator.ChunkGenerator() {}).createWorld();
+        world.setTime(6000);
+        for (String name : new String[] {"doDaylightCycle", "doWeatherCycle", "doMobSpawning"}) {
+            GameRule<Object> rule = gameRule(name);
+            if (rule != null) world.setGameRule(rule, false);
+        }
+        return world;
+    }
+
+    /** Barrières invisibles qui suivent le bord du sol. */
+    private static void fence(Map<List<Integer>, Material> cells) {
+        Set<List<Integer>> floor = new HashSet<>();
+        cells.forEach((at, m) -> { if (at.get(1) == 0 && m != Material.AIR) floor.add(List.of(at.get(0), at.get(2))); });
+        for (List<Integer> f : floor) for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            int x = f.get(0) + d[0], z = f.get(1) + d[1];
+            if (floor.contains(List.of(x, z))) continue;
+            for (int y = 0; y <= 4; y++)
+                if (cells.getOrDefault(List.of(x, y, z), Material.AIR) == Material.AIR) cells.put(List.of(x, y, z), Material.BARRIER);
+        }
     }
 
     /** Un nouvel emplacement à chaque appel, à 400 blocs des précédents. */
@@ -347,24 +373,26 @@ public final class SeedBridge extends JavaPlugin {
         World world = o.getWorld();
         int width = cells.keySet().stream().mapToInt(c -> c.get(0)).max().orElse(0) + 1;
         boolean sky = width >= 25;
+        if (sky) fence(cells);
         if (sky) {
             snap.set("return", owner().getLocation());
             if (lobbyBuild) snap.set("prevLobby", lobby.get() == null ? "none" : lobby.get());
-            o = skySlot(world);
+            o = skySlot(voidWorld());
         }
         Location origin = o;
+        World target = origin.getWorld();
         List<Block> blocks = new ArrayList<>();
         List<Material> wanted = new ArrayList<>();
         cells.forEach((at, material) -> {
             int y = origin.getBlockY() + at.get(1);
-            check(y >= world.getMinHeight() && y < world.getMaxHeight(), "hors de la hauteur du monde");
-            Block b = world.getBlockAt(origin.getBlockX() + at.get(0), y, origin.getBlockZ() + at.get(2));
+            check(y >= target.getMinHeight() && y < target.getMaxHeight(), "hors de la hauteur du monde");
+            Block b = target.getBlockAt(origin.getBlockX() + at.get(0), y, origin.getBlockZ() + at.get(2));
             check(!(b.getState() instanceof TileState), "coffre ou bloc à données dans la zone, déplace-toi");
             blocks.add(b);
             wanted.add(material);
         });
         // Snapshot écrit sur disque AVANT la première modification
-        snap.set("world", world.getName());
+        snap.set("world", target.getName());
         snap.set("blocks", blocks.stream().map(b -> b.getX() + ";" + b.getY() + ";" + b.getZ() + ";" + b.getBlockData().getAsString()).toList());
         save(snap, file);
         batch(blocks.size(), n -> blocks.get(n).setType(wanted.get(n), false), () -> {
