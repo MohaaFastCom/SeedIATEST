@@ -12,7 +12,7 @@ export function HeroBackground() {
     <div aria-hidden className="pointer-events-none absolute inset-0">
       <GrainGradient {...grainGradientPresets[0].params} colors={GREENS} speed={still ? 0 : 1}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
-      <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#050a06]" />
+      <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#17191f]" />
     </div>
   );
 }

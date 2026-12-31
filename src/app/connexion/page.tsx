@@ -63,10 +63,10 @@ export default function Connexion() {
   const connected = user && mode !== "reset";
   return (
     <div className="bg-white p-2 sm:p-3">
-      <div className="relative flex min-h-[calc(100svh-1.5rem)] flex-col overflow-hidden rounded-3xl bg-[#050a06] p-3">
+      <div className="relative flex min-h-[calc(100svh-1.5rem)] flex-col overflow-hidden rounded-3xl bg-[#17191f] p-3">
         <HeroBackground />
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[#050a06]/45" />
-        <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between rounded-full border border-white/10 bg-[#0b120c]/95 py-2 pl-5 pr-2 text-white">
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[#17191f]/45" />
+        <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between rounded-full border border-white/10 bg-[#22252d]/95 py-2 pl-5 pr-2 text-white">
           <a href="/" className="flex items-center gap-2 font-pixel text-2xl"><img src={cube.src} alt="" className="size-9" /><span>Seed<span className="text-grass-400">AI</span></span></a>
           <a href="/" className="rounded-full border border-white/15 bg-black px-4 py-2.5 text-sm font-semibold text-white hover:border-grass-400">← Retour au site</a>
         </header>
@@ -78,7 +78,7 @@ export default function Connexion() {
               <p className="mt-4 max-w-sm text-lg [text-shadow:0_2px_8px_#000]">{sub}</p>
               <ul className="mt-12 grid grid-cols-3 gap-4">
                 {cards.map(([name, detail]) => (
-                  <li key={name} className="flotte rounded-2xl border border-white/15 bg-[#0b120c]/80 p-4 text-center backdrop-blur">
+                  <li key={name} className="flotte rounded-2xl border border-white/15 bg-[#22252d]/80 p-4 text-center backdrop-blur">
                     <img src={cube.src} alt="" className="mx-auto size-12" />
                     <p className="mt-3 font-pixel">{name}</p>
                     <p className="text-xs text-zinc-400">{detail}</p>
@@ -137,7 +137,7 @@ export default function Connexion() {
           </section>
         </main>
 
-        <footer className="relative mx-auto flex w-full max-w-5xl flex-wrap justify-between gap-2 rounded-full bg-[#0b120c]/85 px-5 py-3 text-xs text-zinc-300">
+        <footer className="relative mx-auto flex w-full max-w-5xl flex-wrap justify-between gap-2 rounded-full bg-[#22252d]/85 px-5 py-3 text-xs text-zinc-300">
           <span>Un seul compte pour tout SeedAI</span>
           <span className="flex gap-3"><a href="/cgv">CGV</a><a href="/confidentialite">Confidentialité</a><a href="/mentions-legales">Mentions légales</a></span>
         </footer>

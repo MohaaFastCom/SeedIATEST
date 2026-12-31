@@ -47,15 +47,15 @@ export function Pricing({ onSelectPlan, defaultPlanId = "pack" }: { onSelectPlan
   }
 
   return (
-    <section id="pricing" className="scroll-mt-20 rounded-3xl bg-[#050a06] px-4 py-24 text-center">
-      <h2 className="font-pixel text-4xl leading-tight sm:text-5xl">Choisissez<br /><span className="text-grass-400">votre pack.</span></h2>
+    <section id="pricing" className="scroll-mt-20 rounded-3xl bg-[#17191f] px-4 py-24 text-center">
+      <h2 className="display text-4xl leading-tight sm:text-5xl">Choisissez<br /><span className="text-grass-400">votre pack.</span></h2>
       <p className="mx-auto mt-6 max-w-xl rounded-2xl border border-grass-500/40 bg-grass-500/10 px-5 py-3 text-grass-300">SeedAI agit sur votre serveur via SeedBridge.jar, sans l’héberger.</p>
       <ul className="mx-auto mt-12 grid max-w-md gap-5 text-left lg:max-w-5xl lg:grid-cols-3">
         {PLANS.map((p) => {
           const hot = p.id === "pack", on = p.id === selected;
           return (
             <li key={p.id} onPointerMove={tilt} onPointerLeave={(e) => ((e.currentTarget.firstElementChild as HTMLElement).style.transform = "")}>
-              <article className={`group relative flex h-full flex-col rounded-3xl border p-6 transition duration-200 ${hot ? "bg-gradient-to-b from-[#163a0d] to-[#0b120c] to-60%" : "bg-[#0b120c]"} ${on ? "border-grass-400 shadow-[0_0_50px_-10px_rgb(142_229_63/0.6)]" : "border-white/10"}`}>
+              <article className={`group relative flex h-full flex-col rounded-3xl border p-6 transition duration-200 ${hot ? "bg-gradient-to-b from-[#163a0d] to-[#22252d] to-60%" : "bg-[#22252d]"} ${on ? "border-grass-400 shadow-[0_0_50px_-10px_rgb(142_229_63/0.6)]" : "border-white/10"}`}>
                 {hot && <span aria-hidden className="halo" />}
                 <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[radial-gradient(220px_circle_at_var(--x,50%)_var(--y,50%),rgb(180_245_106/0.14),transparent_70%)] opacity-0 transition-opacity group-hover:opacity-100" />
                 <div className="flex items-center justify-between gap-2 text-xs font-semibold">
@@ -90,7 +90,7 @@ export function Pricing({ onSelectPlan, defaultPlanId = "pack" }: { onSelectPlan
       <p className="mt-2 text-sm text-zinc-400">Paiement par CB, Apple Pay, etc. via Stripe. Abonnement sans engagement.</p>
       <div className="mx-auto mt-12 max-w-2xl space-y-2 text-left">
         {FAQ.map(([q, a]) => (
-          <details key={q} className="group rounded-2xl border border-white/10 bg-[#0b120c] px-5">
+          <details key={q} className="group rounded-2xl border border-white/10 bg-[#22252d] px-5">
             <summary className="flex cursor-pointer list-none justify-between gap-4 py-4 font-medium text-white [&::-webkit-details-marker]:hidden">{q}<span aria-hidden className="text-grass-400 transition-transform group-open:rotate-45">+</span></summary>
             <p className="pb-4 text-sm text-zinc-400">{a}</p>
           </details>
