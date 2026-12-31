@@ -2,7 +2,7 @@
 type Box = [x: number, y: number, z: number, w: number, d: number, h: number, color: string];
 const P = (x: number, y: number, z: number) => [x - y, (x + y) / 2 - z];
 
-function Voxels({ boxes, className, delay }: { boxes: Box[]; className: string; delay?: string }) {
+export function Voxels({ boxes, className, delay }: { boxes: Box[]; className: string; delay?: string }) {
   const all: number[][] = [];
   const shapes = boxes.map(([x, y, z, w, d, h, color], i) => {
     const X = x + w, Y = y + d, Z = z + h;

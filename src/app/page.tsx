@@ -1,4 +1,6 @@
 "use client";
+import { Hosts } from "@/components/Hosts";
+import { ZipChest } from "@/components/ZipChest";
 import { HeroScene } from "@/components/HeroScene";
 import { useEffect, useState } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -89,17 +91,20 @@ export default function Home() {
         <div className="overflow-clip rounded-3xl bg-[#17191f]">
         <section id="contenu" className="mx-auto max-w-3xl scroll-mt-20 px-4 py-24 text-center">
           <h2 className={title}>Tout ça<br /><span className="text-grass-400">dans le zip.</span></h2>
-          <div className="mt-8 flex justify-center gap-6 border-b border-white/10">
+          <div className="mt-8 flex justify-center gap-3">
             {(Object.keys(TABS) as (keyof typeof TABS)[]).map((t) => (
-              <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className={`border-b-2 pb-3 font-medium ${tab === t ? "border-grass-400 text-white" : "border-transparent text-zinc-500"}`}>{t}</button>
+              <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className={`rounded-lg border-4 px-4 py-2 font-pixel transition hover:-translate-y-1 ${tab === t ? "border-white bg-grass-500/30 text-white" : "border-white/15 bg-white/5 text-zinc-400"}`}>{t}</button>
             ))}
           </div>
           <p className="mx-auto mt-6 min-h-20 max-w-lg text-lg text-zinc-400">{TABS[tab]}</p>
+          <ZipChest tab={tab} />
         </section>
 
         <Steps />
 
         </div>
+
+        <Hosts />
 
         <Pricing />
 
