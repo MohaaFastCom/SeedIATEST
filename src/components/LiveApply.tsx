@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import cube from "@/assets/cube.webp";
 import { supabase } from "@/lib/supabase";
 import { label, type Action } from "@/lib/live/contract";
 import { TOKEN_COST } from "@/lib/tokens";
@@ -71,49 +70,45 @@ export function LiveApply({ serverId, state, ensureServer, refresh }: Props) {
     setImages([]);
   });
 
-  return <section className="space-y-4 pt-2">
-    <div className="text-center">
-      <img src={cube.src} alt="" className="levite mx-auto size-16" />
-      <h2 className="display mt-2 text-5xl">Live Apply</h2>
-    </div>
+  return <section className="space-y-4">
     <div className="flex items-center gap-3 px-2 text-sm">
-      <span role="status" className="mr-auto rounded-full border border-zinc-200 bg-white px-3 py-1">{state?.online ? "🟢 Serveur connecté" : state?.paired ? "🟠 Hors ligne" : "⚪ Non appairé"}</span>
-      {state?.paired && <button className="text-zinc-500 hover:text-zinc-900" disabled={busy} onClick={pair}>Nouveau code</button>}
-      <button className="text-zinc-500 hover:text-zinc-900" onClick={() => setReplay(true)}>Ad Replay</button>
+      <span role="status" className="mr-auto rounded-full border border-white/10 bg-white/5 px-3 py-1">{state?.online ? "🟢 Serveur connecté" : state?.paired ? "🟠 Hors ligne" : "⚪ Non appairé"}</span>
+      {state?.paired && <button className="text-zinc-500 hover:text-white" disabled={busy} onClick={pair}>Nouveau code</button>}
+      <button className="text-zinc-500 hover:text-white" onClick={() => setReplay(true)}>Ad Replay</button>
     </div>
     <div className="halo-box" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add(e.dataTransfer.files); }}>
-      <div className="rounded-[22px] bg-white p-3">
+      <div className="rounded-[22px] bg-[#121613] p-3">
         <textarea className="w-full resize-none bg-transparent p-2 outline-none" rows={3} maxLength={500} value={prompt} onChange={(e) => setPrompt(e.target.value)} onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); add(e.clipboardData.files); } }} placeholder="Que voulez-vous changer ? Vous pouvez coller une capture d’écran." aria-label="Demande à l’IA" />
         {images.length > 0 && <div className="mb-3 flex gap-2 px-2">{images.map((src, i) => <div key={i} className="relative">
-          <img src={src} alt={`Image jointe ${i + 1}`} className="size-16 rounded-xl border border-zinc-200 object-cover" />
+          <img src={src} alt={`Image jointe ${i + 1}`} className="size-16 rounded-xl border border-white/10 object-cover" />
           <button aria-label={`Retirer l’image ${i + 1}`} onClick={() => setImages(images.filter((_, j) => j !== i))} className="absolute -right-2 -top-2 size-6 rounded-full bg-zinc-900 text-white">×</button>
         </div>)}</div>}
         <div className="flex flex-wrap items-center gap-2">
-          <label className="cursor-pointer rounded-xl border border-zinc-200 px-3 py-2 text-sm font-semibold hover:bg-zinc-50 focus-within:outline-2">＋ Image
+          <label className="cursor-pointer rounded-xl border border-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/5 focus-within:outline-2">＋ Image
             <input type="file" accept="image/png,image/jpeg,image/webp" multiple className="sr-only" onChange={(e) => { add(e.target.files ?? []); e.target.value = ""; }} /></label>
-          <button className="rounded-xl px-3 py-2 text-sm hover:bg-zinc-100 disabled:opacity-40" disabled={busy || !state?.online} onClick={() => run(() => api("/api/live", { op: "undo", serverId }))}>↶ Undo</button>
+          <button className="rounded-xl px-3 py-2 text-sm hover:bg-white/5 disabled:opacity-40" disabled={busy || !state?.online} onClick={() => run(() => api("/api/live", { op: "undo", serverId }))}>↶ Undo</button>
           <span className="ml-auto text-xs text-zinc-500">{TOKEN_COST} tokens</span>
-          <button className="block-btn px-5 py-2 text-sm" disabled={!ready} onClick={send}>{busy ? "Un instant…" : "Appliquer"}</button>
+          <button className="rounded-xl bg-grass-400 font-bold text-black hover:bg-grass-300 disabled:opacity-40 px-5 py-2 text-sm" disabled={!ready} onClick={send}>{busy ? "Un instant…" : "Appliquer"}</button>
         </div>
       </div>
     </div>
-    <div className="flex gap-1">{Object.keys(IDEAS).map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`rounded-xl px-3 py-1.5 text-sm ${tab === t ? "bg-zinc-900 text-white" : "text-zinc-500 hover:bg-zinc-100"}`}>{t}</button>)}</div>
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-4">{IDEAS[tab].map(([name, text]) => <button key={name} onClick={() => setPrompt(text)} className="rounded-2xl border border-zinc-200 bg-white p-3 text-left hover:border-grass-500"><span className="block text-sm font-semibold">{name}</span><span className="line-clamp-2 text-xs text-zinc-500">{text}</span></button>)}</div>
-    {broke && <p className="text-sm text-amber-700">Solde insuffisant. <a href="/#pricing" className="underline">Voir les offres</a></p>}
-    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    {state && !state.paired && <div className="space-y-3 rounded-2xl bg-zinc-100 p-5">
+    <div className="flex gap-1">{Object.keys(IDEAS).map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`rounded-xl px-3 py-1.5 text-sm ${tab === t ? "bg-white text-black" : "text-zinc-500 hover:bg-white/5"}`}>{t}</button>)}</div>
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-2">{IDEAS[tab].map(([name, text]) => <button key={name} onClick={() => setPrompt(text)} className="rounded-2xl border border-white/10 bg-white/[.03] p-3 text-left hover:border-grass-500"><span className="block text-sm font-semibold">{name}</span><span className="line-clamp-2 text-xs text-zinc-500">{text}</span></button>)}</div>
+    {broke && <p className="text-sm text-amber-300">Solde insuffisant. <a href="/#pricing" className="underline">Voir les offres</a></p>}
+    {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+    {state && !state.paired && <div className="space-y-3 rounded-2xl bg-white/[.04] p-5">
       <p className="font-semibold">Connectez votre serveur</p>
-      <ol className="list-decimal pl-5 text-sm text-zinc-600">
+      <ol className="list-decimal pl-5 text-sm text-zinc-300">
         <li><a href="/SeedBridge.jar" download className="underline">Téléchargez SeedBridge.jar</a>, glissez-le dans <code>plugins/</code> et redémarrez.</li>
         <li>Générez un code.</li><li>En jeu, avec un compte OP, tapez la commande affichée.</li>
       </ol>
-      <button className="block-btn px-4 py-2 text-sm" disabled={busy} onClick={pair}>Générer un code</button>
+      <button className="rounded-xl bg-grass-400 font-bold text-black hover:bg-grass-300 disabled:opacity-40 px-4 py-2 text-sm" disabled={busy} onClick={pair}>Générer un code</button>
     </div>}
-    {state?.code && <p className="rounded-2xl border border-grass-500 bg-white p-3 text-center"><span className="font-pixel">/seed pair {state.code}</span><span className="block text-xs text-zinc-500">Valable 10 minutes.</span></p>}
-    {task && <div className="rounded-2xl border border-zinc-200 bg-white p-4"><p className="mb-2 text-sm text-zinc-500">{task.plan.summary || task.prompt} ({STATUS[task.status] ?? task.status})</p>
+    {state?.code && <p className="rounded-2xl border border-grass-500 bg-grass-500/10 p-3 text-center"><span className="font-pixel">/seed pair {state.code}</span><span className="block text-xs text-zinc-500">Valable 10 minutes.</span></p>}
+    {task && <div className="rounded-2xl border border-white/10 bg-white/[.03] p-4"><p className="mb-2 text-sm text-zinc-500">{task.plan.summary || task.prompt} ({STATUS[task.status] ?? task.status})</p>
       <ol className="space-y-2 border-l-2 border-grass-500 pl-4">{task.plan.actions.map((a, i) => { const r = task.results.find((x) => x.index === i);
         return <li key={i}>{r ? (r.ok ? "✅" : "❌") : task.status === "running" ? "⏳" : "▫️"} {label(a)}{r && <span className="block text-xs text-zinc-500">{r.message}</span>}</li>; })}</ol>
-      {task.prompt && task.status === "failed" && task.results[0]?.ok === false && <p className="mt-2 text-sm text-amber-700">Rien n’a été appliqué : tokens rendus.</p>}</div>}
+      {task.prompt && task.status === "failed" && task.results[0]?.ok === false && <p className="mt-2 text-sm text-amber-300">Rien n’a été appliqué : tokens rendus.</p>}</div>}
     {replay && <AdReplay close={() => setReplay(false)} />}
   </section>;
 }
