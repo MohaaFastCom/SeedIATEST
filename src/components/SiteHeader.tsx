@@ -17,7 +17,7 @@ export function SiteHeader({ active }: { active: string }) {
   const router = useRouter();
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-center px-2">
-      <div className="flex max-w-full items-center gap-2 rounded-[22px] border border-white/15 bg-[#0b120c]/75 pl-3 pr-2 shadow-xl backdrop-blur-md md:gap-5">
+      <div className="flex max-w-full items-center gap-2 rounded-[22px] border border-white/15 bg-[#22252d]/75 pl-3 pr-2 shadow-xl backdrop-blur-md md:gap-5">
         <a href="/" className="flex items-center gap-2 font-pixel text-2xl">
           <img id="seed-logo" src={cube.src} alt="SeedAI" className="size-10" />
           <span className="hidden sm:inline">Seed<span className="text-grass-400">AI</span></span>

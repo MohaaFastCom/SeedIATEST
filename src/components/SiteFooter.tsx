@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 
 // Version allégée de « Ridgeline Dither Footer » : montagnes en pixels verts.
-const TONES = ["#050a06", "#0d2a14", "#15491c", "#206b1f", "#329122", "#55bd28", "#8ee53f"];
+const TONES = ["#17191f", "#0d2a14", "#15491c", "#206b1f", "#329122", "#55bd28", "#8ee53f"];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const hash = (x: number, y: number) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
 const noise = (x: number, y: number) => {
