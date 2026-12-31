@@ -1,5 +1,4 @@
 "use client";
-import cube from "@/assets/cube.webp";
 import { useEffect, useState } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FinalCta } from "@/components/FinalCta";
@@ -63,8 +62,8 @@ export default function Home() {
           <i aria-hidden className="cloud left-[6%] top-40" /><i aria-hidden className="cloud right-[12%] top-64" style={{ animationDelay: "-20s" }} />
           <div className="relative mx-auto max-w-4xl">
             <ServerPreview idea={preview} />
-            <h1 className="display mt-4 text-[length:clamp(3.2rem,9vw,6.5rem)] text-white [text-shadow:0_4px_0_rgb(10_50_110/.35)]">Votre serveur <span className="whitespace-nowrap"><LogoVortex className="mr-[0.2em] align-[-0.1em]" />Minecraft,</span><br />modifié en direct</h1>
-            <p className="mx-auto mt-4 max-w-xl text-balance font-medium text-[#08254a] sm:text-lg">Glissez SeedBridge.jar dans plugins/, tapez /seed pair en jeu, puis écrivez ce que vous voulez.</p>
+            <h1 className="display mt-4 text-[length:clamp(3.2rem,9vw,6.5rem)] text-white [text-shadow:0_4px_0_rgb(10_50_110/.35)]"><span className="levite block">Votre serveur <span className="whitespace-nowrap"><LogoVortex className="mr-[0.2em] align-[-0.1em]" />Minecraft,</span></span><span className="levite block" style={{ animationDelay: "-0.6s" }}>modifié en direct</span></h1>
+            <p style={{ animationDelay: "-1.2s" }} className="levite mx-auto mt-4 max-w-xl text-balance font-semibold text-white [text-shadow:0_2px_6px_rgb(8_37_74/.6)] sm:text-lg">Glissez SeedBridge.jar dans plugins/, tapez /seed pair en jeu, puis écrivez ce que vous voulez.</p>
             <div className="mx-auto mt-7 max-w-2xl rounded-3xl bg-white p-3 text-left shadow-[0_20px_50px_-18px_rgb(10_60_120/.45)]">
               <textarea aria-label="Votre demande" maxLength={500} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={typed} className="min-h-24 w-full resize-none bg-transparent p-2 outline-none placeholder:text-zinc-400" />
               <div className="flex flex-wrap items-center gap-3">
@@ -80,7 +79,6 @@ export default function Home() {
             </div>
           </div>
           <div aria-hidden className="floor" />
-          <img src={cube.src} alt="" className="levite absolute bottom-10 left-1/2 w-28 -translate-x-1/2 drop-shadow-[0_22px_12px_rgb(0_0_0/.3)]" />
         </section>
 
         <div className="overflow-clip rounded-3xl bg-[#17191f]">

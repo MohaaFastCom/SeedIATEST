@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import cube from "@/assets/cube.webp";
-import { HeroBackground } from "@/components/HeroBackground";
+import bloc from "@/assets/bloc.webp";
 import { supabase } from "@/lib/supabase";
 
 const SLIDES = [
@@ -11,7 +11,7 @@ const SLIDES = [
   ["Une erreur ?", "Undo", "La dernière opération s’annule en un clic.", ["Blocs", "restaurés"], ["Règles", "rétablies"], ["Grades", "annulés"]],
   ["100 tokens", "offerts", "À la création de votre compte.", ["Gratuit", "100 tokens"], ["Pack", "500 tokens"], ["Mensuel", "1 500 / mois"]],
 ] as const;
-const field = "w-full rounded-xl bg-[#eef6ea] px-4 py-3 outline-none focus:ring-2 focus:ring-grass-500";
+const field = "w-full rounded-xl bg-[#eef4fa] px-4 py-3 outline-none focus:ring-2 focus:ring-sky-500";
 
 export default function Connexion() {
   const router = useRouter();
@@ -63,25 +63,25 @@ export default function Connexion() {
   const connected = user && mode !== "reset";
   return (
     <div className="bg-white p-2 sm:p-3">
-      <div className="relative flex min-h-[calc(100svh-1.5rem)] flex-col overflow-hidden rounded-3xl bg-[#17191f] p-3">
-        <HeroBackground />
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[#17191f]/45" />
-        <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between rounded-full border border-white/10 bg-[#22252d]/95 py-2 pl-5 pr-2 text-white">
+      <div className="relative flex min-h-[calc(100svh-1.5rem)] flex-col sky overflow-hidden rounded-3xl p-3">
+        <i aria-hidden className="cloud left-[6%] top-40" /><i aria-hidden className="cloud right-[10%] top-56" style={{ animationDelay: "-20s" }} />
+        <div aria-hidden className="floor" />
+        <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between rounded-[22px] border border-white/15 bg-[#22252d]/75 py-2 pl-4 pr-2 text-white shadow-xl backdrop-blur-md">
           <a href="/" className="flex items-center gap-2 font-pixel text-2xl"><img src={cube.src} alt="" className="size-9" /><span>Seed<span className="text-grass-400">AI</span></span></a>
-          <a href="/" className="rounded-full border border-white/15 bg-black px-4 py-2.5 text-sm font-semibold text-white hover:border-grass-400">← Retour au site</a>
+          <a href="/" className="block-btn block-btn-clair px-4 py-2.5 text-sm">← Retour au site</a>
         </header>
 
         <main className="relative mx-auto grid w-full max-w-5xl flex-1 items-center gap-10 py-10 lg:grid-cols-[1fr_24rem]">
           <section className="hidden text-white lg:block">
             <div className="min-h-[22rem]">
-              <h1 className="font-pixel text-5xl leading-tight [text-shadow:0_3px_0_#000]">{head}<br /><span className="cadre bg-grass-800">{mark}</span></h1>
-              <p className="mt-4 max-w-sm text-lg [text-shadow:0_2px_8px_#000]">{sub}</p>
+              <h1 className="display text-7xl text-white [text-shadow:0_4px_0_rgb(10_50_110/.35)]">{head}<br />{mark}</h1>
+              <p className="mt-4 max-w-sm text-lg font-semibold text-white [text-shadow:0_2px_6px_rgb(8_37_74/.6)]">{sub}</p>
               <ul className="mt-12 grid grid-cols-3 gap-4">
                 {cards.map(([name, detail]) => (
-                  <li key={name} className="flotte rounded-2xl border border-white/15 bg-[#22252d]/80 p-4 text-center backdrop-blur">
-                    <img src={cube.src} alt="" className="mx-auto size-12" />
-                    <p className="mt-3 font-pixel">{name}</p>
-                    <p className="text-xs text-zinc-400">{detail}</p>
+                  <li key={name} className="flotte rounded-2xl bg-white p-4 text-center text-zinc-900 shadow-xl shadow-sky-900/20">
+                    <img src={bloc.src} alt="" className="mx-auto size-12" />
+                    <p className="display mt-3 text-2xl">{name}</p>
+                    <p className="text-xs text-zinc-500">{detail}</p>
                   </li>
                 ))}
               </ul>
@@ -89,29 +89,29 @@ export default function Connexion() {
             <div className="mt-6 flex gap-2">
               {SLIDES.map((s, i) => (
                 <button key={s[1]} type="button" aria-label={`Aperçu ${i + 1}`} onClick={() => setSlide(i)} className="h-4 w-20">
-                  <span className="block h-0.5 bg-white/25">{i === slide && <span onAnimationEnd={() => setSlide((i + 1) % SLIDES.length)} className="barre block h-full bg-white" />}</span>
+                  <span className="block h-0.5 bg-[#08254a]/20">{i === slide && <span onAnimationEnd={() => setSlide((i + 1) % SLIDES.length)} className="barre block h-full bg-[#08254a]" />}</span>
                 </button>
               ))}
             </div>
           </section>
 
-          <section className="mx-auto w-full max-w-sm rounded-3xl bg-white p-6 text-zinc-900 shadow-2xl shadow-black/60">
-            <p className="inline-block rounded-full bg-[#eef6ea] px-3 py-1 text-xs text-zinc-600">Pour continuer vers votre espace SeedAI</p>
-            <h2 className="mt-4 font-pixel text-3xl">{connected ? "Vous êtes" : mode === "signup" ? "Créez votre" : mode === "reset" ? "Nouveau" : "Content de vous"} <span className="cadre cadre-plein text-white">{connected ? "connecté" : mode === "signup" ? "compte" : mode === "reset" ? "mot de passe" : "revoir"}</span></h2>
+          <section className="mx-auto w-full max-w-sm rounded-3xl bg-white p-6 text-zinc-900 shadow-2xl shadow-sky-900/30">
+            <p className="inline-block rounded-full bg-[#eef4fa] px-3 py-1 text-xs text-zinc-600">Pour continuer vers votre espace SeedAI</p>
+            <h2 className="display mt-4 text-5xl">{connected ? "Vous êtes" : mode === "signup" ? "Créez votre" : mode === "reset" ? "Nouveau" : "Content de vous"} <span className="text-sky-600">{connected ? "connecté" : mode === "signup" ? "compte" : mode === "reset" ? "mot de passe" : "revoir"}</span></h2>
             {connected ? (
               <>
                 <p className="mt-4 break-all text-sm text-zinc-600">{user}</p>
-                <a href="/dashboard" className="mt-4 block w-full rounded-full bg-grass-400 py-3 text-center font-pixel text-black">Dashboard</a>
-                <button type="button" onClick={() => supabase.auth.signOut()} className="mt-4 w-full rounded-full border border-zinc-300 py-3 font-pixel">Se déconnecter</button>
+                <a href="/dashboard" className="block-btn mt-4 block w-full py-3 text-center">Dashboard</a>
+                <button type="button" onClick={() => supabase.auth.signOut()} className="mt-4 w-full rounded-xl border border-zinc-200 py-3 font-semibold hover:bg-zinc-50">Se déconnecter</button>
               </>
             ) : (
               <form onSubmit={submit} className="mt-4 space-y-3">
                 {mode !== "reset" && (
                   <>
-                    <div className="grid grid-cols-2 rounded-full bg-zinc-100 p-1 text-sm">
-                      {(["login", "signup"] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setMessage(""); }} className={`rounded-full py-2 font-pixel ${mode === m ? "bg-zinc-900 text-white" : "text-zinc-500"}`}>{m === "login" ? "Connexion" : "Créer un compte"}</button>)}
+                    <div className="grid grid-cols-2 rounded-xl bg-zinc-100 p-1 text-sm">
+                      {(["login", "signup"] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); setMessage(""); }} className={`rounded-lg py-2 font-semibold ${mode === m ? "bg-zinc-900 text-white" : "text-zinc-500"}`}>{m === "login" ? "Connexion" : "Créer un compte"}</button>)}
                     </div>
-                    <button type="button" onClick={async () => done((await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin } })).error)} className="w-full rounded-full border border-zinc-300 py-3 text-sm font-semibold"><b className="mr-2">G</b>Continuer avec Google</button>
+                    <button type="button" onClick={async () => done((await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin } })).error)} className="w-full rounded-xl border border-zinc-200 py-3 text-sm font-semibold hover:bg-zinc-50"><b className="mr-2">G</b>Continuer avec Google</button>
                     <p className="text-center text-xs text-zinc-400">ou par email</p>
                     <label className="block text-xs font-bold">Email
                       <input type="email" required autoComplete="email" placeholder="vous@exemple.fr" value={email} onChange={(e) => setEmail(e.target.value)} className={`${field} mt-1 text-sm font-normal`} />
@@ -127,9 +127,7 @@ export default function Connexion() {
                   <button type="button" onClick={() => setShow(!show)} className="absolute inset-y-0 right-3 text-xs text-zinc-500">{show ? "Masquer" : "Afficher"}</button>
                 </div>
                 {mode === "signup" && <label className="flex gap-2 text-xs text-zinc-500"><input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />J’accepte de recevoir les actualités et relances par email (facultatif).</label>}
-                <button className="w-full rounded-full bg-grass-800 p-1 text-white shadow-lg shadow-grass-800/40">
-                  <span className="block rounded-full border border-dashed border-white/60 py-2.5 font-pixel uppercase">{mode === "signup" ? "Créer mon compte" : mode === "reset" ? "Enregistrer" : "Se connecter"} ↗</span>
-                </button>
+                <button className="block-btn w-full py-3">{mode === "signup" ? "Créer mon compte" : mode === "reset" ? "Enregistrer" : "Se connecter"}</button>
                 {mode !== "reset" && <button type="button" onClick={magic} className="w-full text-xs text-zinc-500 underline">Recevoir un lien magique</button>}
               </form>
             )}
@@ -137,7 +135,7 @@ export default function Connexion() {
           </section>
         </main>
 
-        <footer className="relative mx-auto flex w-full max-w-5xl flex-wrap justify-between gap-2 rounded-full bg-[#22252d]/85 px-5 py-3 text-xs text-zinc-300">
+        <footer className="relative mx-auto flex w-full max-w-5xl flex-wrap justify-between gap-2 rounded-[22px] bg-[#22252d]/85 px-5 py-3 text-xs text-zinc-300">
           <span>Un seul compte pour tout SeedAI</span>
           <span className="flex gap-3"><a href="/cgv">CGV</a><a href="/confidentialite">Confidentialité</a><a href="/mentions-legales">Mentions légales</a></span>
         </footer>

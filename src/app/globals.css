@@ -15,8 +15,8 @@ body { background: #17191f; color: #e8efe6; }
 .grid-bg { background-image: linear-gradient(to right, rgb(142 229 63 / 0.07) 1px, transparent 1px); background-size: 96px 100%; }
 .drop { position: absolute; top: -40px; width: 3px; height: 32px; background: linear-gradient(transparent, #8ee53f); animation: fall linear infinite; }
 @keyframes fall { to { transform: translateY(1100px); } }
-.levite { animation: levite 5s ease-in-out infinite; }
-@keyframes levite { 50% { translate: 0 -6px; } }
+.levite { animation: levite 3.5s ease-in-out infinite; }
+@keyframes levite { 50% { translate: 0 -11px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .drop { display: none; } .levite { animation: none; } }
 .cadre {
   --h: linear-gradient(90deg, #8ee53f 60%, transparent 0);
@@ -65,6 +65,8 @@ body { background: #17191f; color: #e8efe6; }
 .block-btn { border-radius: 14px; background: #20232a; color: #fff; font-weight: 700; box-shadow: 0 4px 0 #000; transition: translate .1s, box-shadow .1s; }
 .block-btn:active { translate: 0 3px; box-shadow: 0 1px 0 #000; }
 .block-btn:disabled { opacity: .4; }
+.block-btn-clair { background: #fff; color: #14181f; box-shadow: 0 4px 0 #a9bdd6; }
+.block-btn-clair:active { box-shadow: 0 1px 0 #a9bdd6; }
 .dash { background: radial-gradient(50% 260px at 35% 0, rgb(142 229 63 / .22), transparent), radial-gradient(50% 260px at 68% 0, rgb(63 159 240 / .22), transparent), #fbfcfb; }
 .halo-box { padding: 4px; border-radius: 26px; background: linear-gradient(120deg, rgb(142 229 63 / .45), rgb(63 159 240 / .35)); }
 @media (prefers-reduced-motion: reduce) { .cloud { animation: none; } }
