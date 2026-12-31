@@ -15,7 +15,7 @@ export function Terrain() {
   return (
     <div aria-hidden className="flex items-end opacity-70">
       {HEIGHTS.map((h, i) => (
-        <div key={i} className="flex-1 border-t-[10px] border-grass-500 bg-gradient-to-b from-[#4a3220] to-[#17191f]" style={{ height: h * 28 }} />
+        <div key={i} className="flex-1 border-t-[10px] border-grass-500 bg-gradient-to-b from-[#4a3220] to-[#050a06]" style={{ height: h * 28 }} />
       ))}
     </div>
   );
