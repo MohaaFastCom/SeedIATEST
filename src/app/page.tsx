@@ -1,4 +1,5 @@
 "use client";
+import { HeroScene } from "@/components/HeroScene";
 import { useEffect, useState } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FinalCta } from "@/components/FinalCta";
@@ -58,8 +59,11 @@ export default function Home() {
       <SiteHeader active="creer" />
 
       <main className="space-y-2 sm:space-y-3">
-        <section id="creer" className="sky relative -mt-16 min-h-[calc(100svh-1.5rem)] overflow-hidden rounded-3xl px-4 pb-52 pt-24 text-center">
+        <section id="creer" className="sky relative min-h-[calc(100svh-1.5rem)] overflow-hidden rounded-3xl px-4 pb-52 pt-36 md:pt-28 text-center">
           <i aria-hidden className="cloud left-[6%] top-40" /><i aria-hidden className="cloud right-[12%] top-64" style={{ animationDelay: "-20s" }} />
+          <i aria-hidden className="cloud left-[18%] top-24 scale-50" style={{ animationDelay: "-7s" }} />
+          <i aria-hidden className="cloud right-[4%] top-[26rem] scale-75" style={{ animationDelay: "-11s" }} />
+          <i aria-hidden className="cloud left-[3%] top-[30rem] scale-[.6]" style={{ animationDelay: "-3s" }} />
           <div className="relative mx-auto max-w-4xl">
             <ServerPreview idea={preview} />
             <h1 className="display mt-4 text-[length:clamp(3.2rem,9vw,6.5rem)] text-white [text-shadow:0_4px_0_rgb(10_50_110/.35)]"><span className="levite block">Votre serveur <span className="whitespace-nowrap"><LogoVortex className="mr-[0.2em] align-[-0.1em]" />Minecraft,</span></span><span className="levite block" style={{ animationDelay: "-0.6s" }}>modifié en direct</span></h1>
@@ -79,6 +83,7 @@ export default function Home() {
             </div>
           </div>
           <div aria-hidden className="floor" />
+          <HeroScene />
         </section>
 
         <div className="overflow-clip rounded-3xl bg-[#17191f]">
