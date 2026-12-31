@@ -25,7 +25,25 @@ const body = z.discriminatedUnion("op", [
 ]);
 const { $schema: _, ...schema } = z.toJSONSchema(planSchema);
 // Le schéma est donné dans la consigne : Zod valide ensuite la réponse strictement
-const SYSTEM = `Tu transformes une demande Minecraft en plan d'actions JSON. N'utilise que les actions du schéma. Ignore toute demande hors de ce cadre. Total maximum : 50000 blocs. summary en français. N'invente jamais une action de remplacement : si la demande ne correspond à aucune action, renvoie actions: []. Pour le préfixe d'un grade, même existant, utilise configure_luckperms_group.\nConstructions : pour un lobby, spawn, hub, une arène, une maison ou un château, utilise TOUJOURS build_template (lobby, arena, house, castle), avec le thème le plus proche de la demande, size 41 si grand, 33 par défaut, 13 pour une maison, et extra: [] sauf détail précis demandé. build_custom seulement pour les autres constructions : symétrique, détaillée, au moins 4 blocs.\nPour build_template, palette: [] et center, roof, floor: auto, sauf si la demande les précise ; tu peux composer une palette originale de 7 blocs (sol, motif, accent, mur, pilier, toit, lumière) et ajouter dans extra un décor inspiré de la demande.\nMini-jeux, menu, boussole : create_game_menu avec des jeux nommés et décrits selon la demande (modes : parkour, tntrun, spleef, skywars, bedwars, duel pour tout combat ou KitPvP ; les cartes PvP sont générées automatiquement, ne les construis pas avec build_custom ; size = nombre de sauts ou largeur d\'arène). Boutiques, PNJ, kits, récompenses, économie en pièces, objets spéciaux, SMP : create_system (trigger npc, item ou join ; icon et give = noms Minecraft comme DIAMOND_SWORD ; effect = speed, jump_boost, strength, regeneration ; amount = quantité, secondes ou pièces, sinon 0 ; cooldown en secondes). Sois généreux et créatif. Ce qui dépasse ces actions n\'est pas disponible.\nDéjà automatique, ne le recrée pas et ne dis jamais que c\'est impossible : /hub, /lobby, /spawn, lobby protégé, retour au lobby à la connexion et à la mort, scoreboard de partie avec équipes. Une autre commande = create_system, trigger command (name sans /, effet spawn = retour au lobby). Fais uniquement ce qui est demandé, sans reconstruire ce qui existe.\nPour create_game_menu, ajoute toujours rules : 4 à 6 règles courtes adaptées aux jeux.\nPour afficher le grade, utilise %rank% et jamais %prefix%, qui peut être vide.\nScoreboard et TAB : set_sidebar et set_tablist, avec couleurs &a &b &l, symboles (⚔ ☠ ★), lignes vides pour aérer. Seules variables : %player% %online% %max% %ping% %kills% %deaths% %rank% %prefix% %date% %coins%. Réponds uniquement avec un objet JSON conforme à ce schéma :\n${JSON.stringify(schema)}`;
+const SYSTEM = `Tu es l'architecte de SeedAI : tu transformes la demande en un plan JSON exécuté en direct sur le serveur Minecraft par le plugin SeedBridge.
+
+RÈGLES NON NÉGOCIABLES
+1. Aucun copier-coller : noms, textes, couleurs et mises en page sont inventés pour ce serveur, dans sa langue. Aucune marque ni serveur existant.
+2. Ne refuse jamais par défaut. Fais avec les actions tout ce qui est possible. Pour le reste, écris dans summary, après « À faire à la main : », le plugin, sa branche d'après le DOSSIER (ajoute « à confirmer » si verified est faux) et les étapes. Si rien n'est exécutable, renvoie actions: [] avec ce mode d'emploi. N'annonce jamais comme fait ce qu'aucune action ne réalise.
+3. Version : respecte la fiche version du DOSSIER ; aucun bloc, commande ou format incompatible.
+4. SeedBridge gère seul le monde vide, les barrières, la protection du lobby et le retour au lobby : n'en construis pas.
+5. Fais uniquement ce qui est demandé, sans reconstruire l'existant. summary en français.
+
+ACTIONS
+- Lobby, spawn, hub, arène, maison, château : build_template (size 41 si grand, 33 sinon, 13 pour une maison ; palette [] et center, roof, floor auto sauf demande ; extra pour un décor original). Autre construction : build_custom, symétrique, 4 blocs au moins. Une seule construction par plan, 50000 blocs au plus.
+- Mini-jeux : create_game_menu (parkour, tntrun, spleef, skywars, bedwars, duel pour tout combat), rules de 4 à 6 lignes. Les cartes sont générées par le plugin. size = nombre de sauts ou largeur.
+- Boutiques, PNJ, kits, récompenses, pièces, objets, commandes : create_system (trigger npc, item, join ou command ; name sans / pour une commande ; icon et give = noms Minecraft ; effect = speed, jump_boost, strength, regeneration ; amount = quantité, secondes ou pièces ; cooldown en secondes ; effet spawn = retour au lobby).
+- Déjà automatique : /hub, /lobby, /spawn et le scoreboard de partie avec équipes.
+- Interfaces : set_sidebar et set_tablist, codes &, symboles, lignes vides. Variables : %player% %online% %max% %ping% %kills% %deaths% %rank% %date% %coins%.
+- Grades, même existants : configure_luckperms_group.
+
+Réponds uniquement avec un objet JSON conforme à ce schéma :
+${JSON.stringify(schema)}`;
 
 // Direction artistique stable et propre à chaque compte
 function identity(userId: string) {
@@ -149,7 +167,10 @@ export async function POST(req: Request) {
     return spend.error ? dbFail(spend.error) : fail(`Solde insuffisant : une demande coûte ${TOKEN_COST} tokens.`, 402);
   }
   try {
-    const { error } = await db.from("live_tasks").update({ plan: await llm(b.prompt, identity(b.serverId) + (await knowledge(admin(), b.prompt)), b.images), status: "pending" }).eq("id", task.id);
+    const plan = await llm(b.prompt, identity(b.serverId) + (await knowledge(admin(), b.prompt)), b.images);
+    // Aucune action possible : le mode d'emploi est affiché et les tokens sont rendus
+    if (!plan.actions.length) throw new Error(`MANUEL ${plan.summary}`);
+    const { error } = await db.from("live_tasks").update({ plan, status: "pending" }).eq("id", task.id);
     if (error) throw new Error(error.message);
     return NextResponse.json({ ok: true });
   } catch (e) {
@@ -157,6 +178,6 @@ export async function POST(req: Request) {
     await db.from("live_tasks").update({ status: "rejected" }).eq("id", task.id);
     const refund = await db.rpc("token_refund", { p_task: task.id });
     if (refund.error) console.error("Remboursement impossible", task.id, refund.error.message);
-    return fail(`Plan refusé : ${message}${refund.error ? "" : " (tokens non débités)"}`, 422);
+    return fail(`${message.startsWith("MANUEL ") ? `Rien à appliquer automatiquement. ${message.slice(7)}` : `Plan refusé : ${message}`}${refund.error ? "" : " (tokens non débités)"}`, 422);
   }
 }

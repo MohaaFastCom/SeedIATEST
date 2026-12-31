@@ -26,7 +26,7 @@ export const actionSchema = z.discriminatedUnion("type", [
   if (a.type === "set_gamerule" && (typeof a.value === "number") !== (a.rule === "randomTickSpeed"))
     ctx.addIssue({ code: "custom", path: ["value"], message: "Type de valeur incorrect pour cette gamerule" });
 });
-export const planSchema = z.strictObject({ summary: z.string().max(200), actions: z.array(actionSchema).min(1, "Demande non prise en charge. Possible : construction, gamerule, grade, titre, scoreboard, TAB").max(8) })
+export const planSchema = z.strictObject({ summary: z.string().max(900), actions: z.array(actionSchema).max(8) })
   .refine((p) => p.actions.reduce((n, a) => n + (a.type === "spawn_structure" ? a.width * a.height * a.depth : a.type === "build_custom" ? a.parts.reduce((t, p) => t + p.w * p.h * p.d, 0) : 0), 0) <= MAX_BLOCKS, `Plus de ${MAX_BLOCKS} blocs demandés`)
   .refine((p) => p.actions.length === 1 || p.actions.every((a) => a.type !== "undo_last"), "undo_last doit être la seule action");
 export type Action = z.infer<typeof actionSchema>;

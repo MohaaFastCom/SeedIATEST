@@ -1,0 +1,68 @@
+-- 52 modes de jeu (relançable). Exécuter après 01 et 02.
+-- slug|nom|catégorie|résumé|boucle|victoire|équipes|min|max|minutes (0 = sans fin)|variantes|mondes|plugins|natif n/p/m|actions|version min|pièges|tags
+insert into public.mc_gamemodes (slug, name, category, summary, core_loop, win_condition, teams, players_min, players_max, duration_minutes, variants, worlds, plugins, native_support, native_actions, version_min_ord, pitfalls, tags)
+select f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8]::int, f[9]::int, nullif(f[10], '0')::int,
+  coalesce(string_to_array(nullif(f[11], ''), ','), '{}'), to_jsonb(coalesce(string_to_array(nullif(f[12], ''), ','), '{}')),
+  coalesce(string_to_array(nullif(f[13], ''), ','), '{}'), case f[14] when 'n' then 'native' when 'p' then 'partial' else 'manual' end,
+  to_jsonb(coalesce(string_to_array(nullif(f[15], ''), ','), '{}')), f[16]::int, f[17], string_to_array(f[18], ',')
+from (select string_to_array(btrim(line, E' \r\t'), '|') as f from unnest(string_to_array($data$
+hub|Hub principal|hub|Porte d'entrée du réseau|Arriver, s'orienter, choisir un jeu|Aucune|solo|1|200|0|réseau,serveur unique,saisonnier|hub void|DeluxeHub,DeluxeMenus,Citizens|n|build_template:lobby,set_sidebar,set_tablist|10808|Spawn sans point focal, chutes possibles|hub,lobby,spawn
+lobby-minijeux|Lobby mini-jeux|hub|Accès à un jeu précis avec statistiques|Choisir, attendre, rejouer|Aucune|solo|1|100|0|par jeu,central,compact|lobby void|Citizens,DeluxeMenus,DecentHolograms|n|build_template:lobby,create_game_menu|10808|Menu introuvable à l'arrivée|lobby,menu,boussole
+file-attente|File d'attente|hub|Regrouper les joueurs avant la partie|Rejoindre, décompte, départ|Effectif minimum atteint|selon le jeu|2|16|2|salle vitrée,cages,limbo|arène void|LuckPerms|p|create_game_menu|10808|Décompte sans retour visuel|attente,décompte
+spawn-survie|Spawn survie|hub|Zone sûre d'un serveur de survie|Commercer, lire les règles, partir|Aucune|solo|1|100|0|village,forteresse,îlot|spawn,survie|EssentialsX,WorldGuard|n|build_custom,create_system:command|10808|Spawn cassable ou trop grand|spawn,survie
+vanilla-plus|Vanilla amélioré|survie|Survie fidèle avec confort léger|Explorer, construire, protéger|Libre|libre|1|100|0|saisonnier,communautaire|survie,nether,end|EssentialsX,CoreProtect|p|set_gamerule,create_system:command|10808|Trop de commandes cassent la survie|survie,vanilla
+smp|SMP communautaire|survie|Survie entre membres réguliers|Bâtir, échanger, organiser des événements|Libre|libre|2|80|0|privé,public,saisons|survie,spawn|EssentialsX,GriefPrevention,CoreProtect|p|set_gamerule,create_system:command|10808|Vol et grief sans protection|smp,communauté
+semi-rp|Semi-RP|survie|Survie avec métiers et rôles|Travailler, commercer, interagir|Libre|groupes|2|100|0|médiéval,moderne|ville,ressources|Lands,Jobs,Vault|m||11605|Règles de jeu de rôle floues|rp,métiers
+towny|Towny|survie|Villes et nations protégées|Fonder, taxer, étendre|Puissance de sa nation|villes|2|200|0|politique,guerre,économie|monde principal|Towny,Vault,EssentialsX|m||10808|Taxes mal réglées|ville,nation
+earth-smp|Earth SMP|survie|Carte terrestre à coloniser|Revendiquer des pays, diplomatie|Domination territoriale|nations|5|200|0|1:1000,1:500|terre|Towny,squaremap|m||11605|Carte lourde pour le serveur|earth,géopolitique
+lifesteal|Lifesteal|survie|Les cœurs se volent en tuant|Combattre, fabriquer des cœurs|Survivre sans être éliminé|solo|2|100|0|avec réanimation,saisons|survie,spawn|LifeStealZ|m||11605|Éliminations définitives frustrantes|coeurs,pvp
+hardcore|Hardcore SMP|survie|Une seule vie par saison|Survivre et s'entraider|Dernier survivant|libre|2|60|0|saisons,résurrection|survie|CoreProtect|m||10808|Morts dues au lag|hardcore,survie
+skyblock|SkyBlock|skyblock|Développer une île dans le vide|Générer, agrandir, automatiser|Classement d'îles|île|1|4|0|classique,coop,classement|monde des îles,hub|BentoBox,SuperiorSkyblock2|p|build_custom,create_system:npc|10808|Îles trop proches|île,void
+oneblock|OneBlock|skyblock|Un seul bloc qui se régénère|Miner, débloquer des phases|Atteindre la dernière phase|île|1|4|0|phases,coop|monde des îles|BentoBox|m||11605|Phases sans récompense|oneblock,progression
+acidisland|AcidIsland|skyblock|Île entourée d'eau toxique|Étendre et traverser en sécurité|Classement d'îles|île|1|4|0|pillage,coop|océan des îles|BentoBox|m||11605|Dégâts de l'eau mal expliqués|île,acide
+prison|Prison|économie|Miner pour monter de rang|Miner, vendre, rankup|Atteindre le dernier rang|solo|1|100|0|classique,RP,prestige|mines,spawn|MineResetLite,Rankup,Vault|p|create_system:npc,configure_luckperms_group|10808|Mine vide sans régénération|mine,rankup
+op-prison|OP Prison|économie|Progression rapide et pioches évolutives|Enchanter, vendre, prestiger|Classement des prestiges|gangs|1|150|0|tokens,gangs,événements|mines privées|UltraPrisonCore,Vault|m||11605|Inflation incontrôlée|prison,prestige
+tycoon|Tycoon|économie|Bâtir une entreprise qui rapporte|Acheter, automatiser, réinvestir|Plus grosse fortune|solo|1|50|0|usine,ferme,restaurant|parcelles|Vault,DecentHolograms|p|create_system:npc,set_sidebar|11605|Attente sans interaction|économie,idle
+factions|Factions|compétitif|Claims, raids et alliances|Récolter, défendre, piller|Faction la plus puissante|factions|10|300|0|raid,TNT,saisons|warzone,survie|FactionsUUID,Vault|m||10808|Claims ingérables sans limites|faction,raid
+hcf|HCF|compétitif|PvP extrême avec mort sanctionnée|S'équiper, tenir des objectifs|Points de saison|factions|20|500|0|DTR,classes,événements|overworld,nether,end|HCF core|m||10808|Courbe d'entrée brutale|hcf,dtr
+kitmap|KitMap|compétitif|HCF avec kits gratuits|Choisir un kit, combattre|Classement d'éliminations|factions|10|300|0|événements,classes|map PvP|HCF core|p|create_system:npc,build_custom|10808|Kits déséquilibrés|kits,pvp
+kitpvp|KitPvP FFA|compétitif|Combat libre avec kits|Apparaître, combattre, débloquer|Plus longue série|solo|2|80|0|arène,soupe,capacités|arène|EssentialsX,Vault|p|create_system:npc,build_template:arena|10808|Mort dès l'apparition|ffa,kit
+boxpvp|Box PvP|compétitif|Miner et combattre dans une boîte|Miner, forger, affronter|Meilleur équipement|solo|2|80|0|paliers,événements|boîte close|MineResetLite|m||10904|Vétérans intouchables|box,progression
+koth|King of the Hill|compétitif|Tenir une zone assez longtemps|Entrer, défendre, déloger|Durée de capture atteinte|solo ou équipes|4|100|15|multi-zones,horaires|arène|KoTH|m||10808|Zone trop facile à camper|koth,capture
+bedwars|BedWars|rush|Protéger son lit, détruire les autres|Générateurs, achats, ponts, assaut|Dernier en vie|couleurs|2|8|25|solo,rush,équipes|arène void,lobby|BedWars1058|n|create_game_menu:bedwars|10808|Natif en solo uniquement|lit,rush,générateur
+eggwars|EggWars|rush|Protéger son œuf au lieu d'un lit|Ressources, défense, assaut|Dernier en vie|couleurs|2|16|20|classique,rapide|arène void|EggWars|p|create_game_menu:bedwars|10808|Variante rendue avec des lits|oeuf,rush
+ctw|Capture The Wool|objectif|Rapporter la laine adverse|Traverser, voler, revenir|Toutes les laines posées|2 équipes|4|40|30|2 laines,symétrique|arène miroir|CaptureTheWool|m||10808|Carte asymétrique injuste|laine,capture
+skywars|SkyWars|bataille|Piller puis éliminer sur des îles|Coffres, ponts, combats au centre|Dernier en vie|solo|2|8|12|normal,insane,équipes|arène void,lobby|SkyWarsReloaded|n|create_game_menu:skywars|10808|Coffres trop inégaux|îles,coffres,cages
+hungergames|Hunger Games|bataille|Survie sur grande carte avec zone|S'équiper, survivre, combattre|Dernier en vie|solo ou duos|8|24|25|blitz,sponsors|grande arène|SurvivalGames|m||10808|Joueurs qui se cachent|survie,coffres
+uhc|UHC|bataille|Sans régénération naturelle|Récolter, fabriquer, affronter|Dernier en vie|solo ou équipes|8|100|90|meetup,scénarios|carte à bordure|UhcCore|m||10808|Bordure mal synchronisée|uhc,bordure
+lg-uhc|Loup-Garou UHC|bataille|Rôles secrets en UHC|Enquêter, voter, combattre|Victoire du camp|camps cachés|12|40|90|rôles,meetup|carte à bordure|LG UHC|m||10808|Rôles trop complexes|rôles,déduction
+manhunt|Manhunt|bataille|Un fugitif contre des chasseurs|Progresser, traquer|Dragon vaincu ou fugitif mort|2 camps|2|10|60|multi-fugitifs|survie,nether,end|Manhunt|m||11605|Boussole inutile hors dimension|traque,boussole
+practice-18|Practice 1.8|duel|Duels classés en combat 1.8|File, duel, classement|Adversaire éliminé|1v1|2|100|5|nodebuff,buildUHC,combo|arènes multiples|StrikePractice|p|create_game_menu:duel|10808|Exige un serveur ou mode combat 1.8|practice,elo
+duels-19|Duels modernes|duel|Affrontements avec cooldown d'attaque|Choisir un kit, combattre|Premier à 5|1v1 à 8|2|8|5|épée,arc,bouclier|arène void|Duels|n|create_game_menu:duel|10904|Arène sans couverts|duel,kit
+sumo|Sumo|duel|Éjecter l'adversaire de la plateforme|Frapper, se placer|Adversaire tombé|1v1|2|2|2|rondes,tournoi|petites plateformes|StrikePractice|m||10808|Plateforme trop grande|sumo,knockback
+bridge|The Bridge|duel|Marquer dans le portail adverse|Construire un pont, attaquer|5 buts|2 équipes|2|8|10|1v1,4v4|arène miroir|Bridge|m||10808|Spawn kill au retour|pont,buts
+murder|Murder Mystery|party|Un meurtrier, un détective, des innocents|Survivre, enquêter|Meurtrier trouvé ou tous morts|rôles|4|16|5|classique,infection|manoir|MurderMystery|m||10808|Cachettes inaccessibles|rôles,enquête
+tntrun|TNT Run|party|Le sol disparaît sous les pas|Courir sans s'arrêter|Dernier sur les dalles|solo|1|16|3|étages,doubles sauts|arène void|TNTRun|n|create_game_menu:tntrun|10808|Un seul étage, partie courte|sol,course
+spleef|Spleef|party|Casser le sol sous les adversaires|Creuser, esquiver|Dernier en haut|solo|1|16|3|pelle,arc,multi-étages|arène void|SpleefX|n|create_game_menu:spleef|10808|Coups trop lents|pelle,neige
+parkour|Parkour|arcade|Enchaîner des sauts chronométrés|Sauter, valider, recommencer|Atteindre l'arrivée|solo|1|100|0|checkpoints,classement,aléatoire|parcours void|Parkour|n|create_game_menu:parkour|10808|Saut impossible non testé|saut,chrono
+dropper|Dropper|arcade|Chuter en évitant les obstacles|Sauter, viser l'eau|Finir tous les puits|solo|1|50|10|niveaux,chrono|puits|Parkour|m||10808|Illisible à grande vitesse|chute,eau
+buildbattle|Build Battle|arcade|Construire sur un thème puis voter|Bâtir, noter|Meilleure note|solo ou duos|4|16|10|devinette,duos|parcelles créatives|BuildBattle|m||10808|Votes de complaisance|construction,vote
+prophunt|Prop Hunt|party|Se déguiser en bloc contre des chercheurs|Se cacher, chercher|Temps écoulé ou tous trouvés|2 camps|4|24|7|blocs,créatures|village|PropHunt,LibsDisguises|m||10808|Décor sans objets crédibles|cache,déguisement
+tnttag|TNT Tag|party|Refiler la bombe avant l'explosion|Fuir, toucher|Dernier survivant|solo|3|24|5|manches rapides|petite arène|TNTTag|m||10808|Arène sans échappatoire|bombe,poursuite
+paintball|Paintball|arcade|Tirs de boules de neige en équipe|Viser, réapparaître|Score cible|2 équipes|4|32|10|capacités,drapeau|arène|PaintBall|m||10808|Spawns exposés|tir,équipes
+zombies|Vagues de zombies|coopératif|Tenir contre des vagues croissantes|Tuer, acheter, défendre|Survivre à la dernière vague|1 équipe|1|12|30|défense de village,boss|arène close|VillageDefense|m||10904|Difficulté linéaire|vagues,coop
+plots|Créatif parcelles|créatif|Chacun construit sur sa parcelle|Réclamer, bâtir, exposer|Libre|solo ou invités|1|100|0|concours,galerie|monde des parcelles|PlotSquared,FAWE|m||11605|Parcelles sans limites d'entités|plot,créatif
+freebuild|Freebuild|créatif|Construction libre encadrée|Bâtir, collaborer|Libre|libre|1|50|0|plat,vide|monde plat|WorldEdit,CoreProtect|p|set_gamerule|10808|Grief et lag de redstone|créatif,libre
+donjons|Donjons instanciés|rpg|Salles et boss en petit groupe|Entrer, nettoyer, piller|Boss vaincu|1 groupe|1|5|20|paliers,hebdomadaire|instances|MythicDungeons,MythicMobs|m||11605|Instances jamais fermées|donjon,butin
+boss-rush|Boss Rush|rpg|Enchaîner des boss à phases|S'équiper, apprendre, frapper|Tous les boss vaincus|1 équipe|1|10|15|chrono,difficulté|arènes|MythicMobs|m||11605|Attaques sans signal visuel|boss,phases
+quetes|Aventure à quêtes|rpg|Histoire guidée par des personnages|Parler, accomplir, progresser|Fin de la trame|solo ou groupe|1|50|0|principale,journalière|monde scénarisé|BetonQuest,Citizens|m||11605|Objectifs peu clairs|quête,histoire
+roleplay|Roleplay|rpg|Incarner un personnage dans un lieu|Jouer un rôle, travailler|Libre|factions RP|2|100|0|médiéval,urbain,école,sci-fi|ville|Citizens,LuckPerms,Jobs|p|build_custom,configure_luckperms_group,create_system:command|10808|Règles RP absentes|rp,personnage
+mode-invente|Mode composé|composition|Croiser des mécaniques existantes|Une boucle, un enjeu, une récompense|Une seule condition claire|au choix|1|16|15|hybride,événement|arène void|LuckPerms|p|create_game_menu,create_system,set_sidebar|10808|Trop de règles à la fois|hybride,invention
+$data$, E'\n')) as line where btrim(line, E' \r\t') <> '') as rows
+on conflict (slug) do update set name = excluded.name, category = excluded.category, summary = excluded.summary,
+  core_loop = excluded.core_loop, win_condition = excluded.win_condition, teams = excluded.teams,
+  players_min = excluded.players_min, players_max = excluded.players_max, duration_minutes = excluded.duration_minutes,
+  variants = excluded.variants, worlds = excluded.worlds, plugins = excluded.plugins, native_support = excluded.native_support,
+  native_actions = excluded.native_actions, version_min_ord = excluded.version_min_ord, pitfalls = excluded.pitfalls, tags = excluded.tags;
+
+select count(*) as modes, count(*) filter (where native_support = 'native') as natifs from public.mc_gamemodes;
