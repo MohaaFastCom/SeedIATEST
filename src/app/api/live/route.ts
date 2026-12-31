@@ -4,6 +4,7 @@ import { z } from "zod";
 import { admin, userFrom } from "@/lib/server";
 import { planSchema, explain, BLOCKS, MATERIALS } from "@/lib/live/contract";
 import { expand } from "@/lib/live/templates";
+import { knowledge } from "@/lib/live/knowledge";
 import { TOKEN_COST } from "@/lib/tokens";
 
 export const maxDuration = 60;
@@ -148,7 +149,7 @@ export async function POST(req: Request) {
     return spend.error ? dbFail(spend.error) : fail(`Solde insuffisant : une demande coûte ${TOKEN_COST} tokens.`, 402);
   }
   try {
-    const { error } = await db.from("live_tasks").update({ plan: await llm(b.prompt, identity(b.serverId)), status: "pending" }).eq("id", task.id);
+    const { error } = await db.from("live_tasks").update({ plan: await llm(b.prompt, identity(b.serverId) + (await knowledge(admin(), b.prompt))), status: "pending" }).eq("id", task.id);
     if (error) throw new Error(error.message);
     return NextResponse.json({ ok: true });
   } catch (e) {
