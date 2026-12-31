@@ -108,3 +108,9 @@ body { background: #17191f; color: #e8efe6; }
 .clair .bg-\[\#121613\] { background-color: #f6f8f5; }
 /* La fenêtre Ad Replay, en plein écran, garde ses couleurs sombres */
 .clair .fixed { --color-white: #fff; --color-black: #000; --color-grass-300: #b4f56a; --color-grass-400: #8ee53f; color: #fff; color-scheme: dark; }
+
+/* Section « Comment faire » */
+.etape-texte { animation: etape-entre .6s cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes etape-entre { from { opacity: 0; translate: 0 18px; } }
+.etape-bloc { animation: etape-casse .35s ease-in both; }
+@keyframes etape-casse { to { opacity: 0; scale: .2; } }

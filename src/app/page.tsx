@@ -11,6 +11,7 @@ import { Faq } from "@/components/Faq";
 import { Pricing } from "@/components/Pricing";
 import { supabase } from "@/lib/supabase";
 import { DemoLive } from "@/components/DemoLive";
+import { Steps } from "@/components/Steps";
 import { IleVivante } from "@/components/IleVivante";
 import { ServerPreview } from "@/components/ServerPreview";
 import { FREE_TOKENS } from "@/lib/tokens";
@@ -80,6 +81,8 @@ export default function Home() {
           <div aria-hidden className="floor" />
           <HeroScene />
         </section>
+
+        <Steps />
 
         <DemoLive />
 

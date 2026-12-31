@@ -1,53 +1,115 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const STEPS = [
-  { name: "Décrivez", text: "Écrivez votre idée et choisissez la version.", video: "decrivez" },
-  { name: "Téléchargez", text: "Récupérez le zip préparé pour vous.", video: "telechargez" },
-  { name: "Jouez", text: "Déposez-le chez votre hébergeur Paper et démarrez.", video: "jouez" },
+  { name: "Connectez", title: "Connectez votre serveur", text: "Glissez SeedBridge.jar dans plugins/, redémarrez, puis tapez /seed pair en jeu.", sky: "linear-gradient(#2f7fd6,#8cc8ff)" },
+  { name: "Demandez", title: "Demandez", text: "Écrivez ce que vous voulez en français. L'IA construit et configure en direct.", sky: "linear-gradient(#17391a,#3f8f22)" },
+  { name: "Jouez", title: "Jouez", text: "C'est déjà en jeu. Invitez vos amis et profitez de votre monde.", sky: "linear-gradient(#0b0d14,#232a45)" },
 ];
 
 export function Steps() {
-  const ref = useRef<HTMLElement>(null);
+  const root = useRef<HTMLElement>(null);
+  const videos = useRef<(HTMLVideoElement | null)[]>([]);
+  const bars = useRef<(HTMLElement | null)[]>([]);
+  const [active, setActive] = useState(0);
+  const [visible, setVisible] = useState(false);
+  const [calm, setCalm] = useState(false);
 
-  // Les vidéos ne se chargent et ne tournent que lorsqu'elles sont à l'écran
   useEffect(() => {
-    const videos = ref.current!.querySelectorAll("video");
-    videos.forEach((v) => (v.muted = true));
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      videos.forEach((v) => (v.controls = true));
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(({ target, isIntersecting }) => {
-        const v = target as HTMLVideoElement;
-        if (!isIntersecting) return v.pause();
-        v.play().catch((e) => { if (e.name === "NotAllowedError") v.controls = true; });
-      });
-    }, { threshold: 0.4 });
-    videos.forEach((v) => observer.observe(v));
-    return () => observer.disconnect();
+    setCalm(matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const el = root.current!;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const r = el.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+      el.style.setProperty("--p", String(p));
+      setActive(Math.min(2, Math.floor(p * 3)));
+      setVisible(r.top < innerHeight * 0.5 && r.bottom > innerHeight * 0.5);
+    };
+    const onScroll = () => { frame ||= requestAnimationFrame(update); };
+    update();
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll);
+    return () => { removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); cancelAnimationFrame(frame); };
   }, []);
 
+  useEffect(() => {
+    if (calm) return;
+    videos.current.forEach((v, i) => {
+      if (!v) return;
+      v.muted = true;
+      if (i === active && visible) v.play().catch(() => { v.controls = true; });
+      else { v.pause(); if (i !== active) v.currentTime = 0; }
+    });
+  }, [active, visible, calm]);
+
+  const go = (i: number) => {
+    const el = root.current!;
+    scrollTo({ top: el.offsetTop + ((i + 0.15) / 3) * (el.offsetHeight - innerHeight), behavior: "smooth" });
+  };
+
+  const video = (i: number) => (
+    <video ref={(v) => { videos.current[i] = v; }} className="block aspect-video w-full bg-black" src={`/videos/etape${i + 1}.mp4`} poster={`/videos/etape${i + 1}.jpg`} aria-label={`Vidéo de l'étape ${i + 1} : ${STEPS[i].name}`}
+      muted loop playsInline controls={calm} preload={Math.abs(i - active) <= 1 ? "metadata" : "none"}
+      onTimeUpdate={(e) => { const v = e.currentTarget, b = bars.current[i]; if (b) b.style.width = `${(v.currentTime / v.duration) * 100}%`; }} />
+  );
+
   return (
-    <section ref={ref} id="etapes" className="mx-auto grid max-w-6xl scroll-mt-20 gap-4 px-4 pb-24 md:grid-cols-3">
-      {STEPS.map(({ name, text, video }, i) => {
-        const delay = { animationDelay: `${-i * 1.6}s` };
-        return (
-          <article key={name} className="carte-verte flex flex-col rounded-2xl p-4 sm:p-5">
-            <div className="relative">
-              <div aria-hidden style={delay} className="ombre absolute inset-x-5 -bottom-6 h-7 rounded-[50%] bg-black/70 blur-lg" />
-              <div style={delay} className="flotte relative overflow-hidden rounded-xl border border-white/15 bg-black shadow-[0_24px_40px_-12px_rgba(0,0,0,0.85)]">
-                <video className="block aspect-[16/10] w-full object-cover" src={`/videos/${video}.mp4`} poster={`/videos/${video}.jpg`} aria-label={`Démonstration de l'étape ${name}`} muted loop playsInline preload="none" />
+    <section ref={root} id="etapes" className={`relative scroll-mt-0 ${calm ? "" : "h-[380vh]"}`}>
+      {calm ? (
+        <div className="space-y-12 rounded-3xl bg-[#17191f] px-4 py-20 text-center">
+          <h2 className="display text-5xl text-white">Comment faire</h2>
+          {STEPS.map((s, i) => (
+            <article key={s.name} className="mx-auto max-w-4xl">
+              <h3 className="font-pixel text-2xl text-white">Étape {i + 1} : {s.title}</h3>
+              <p className="my-3 text-white">{s.text}</p>
+              {video(i)}
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="sticky top-0 flex h-svh flex-col items-center justify-center gap-4 overflow-clip rounded-3xl px-4 pb-4 pt-20 text-center text-white">
+          {STEPS.map((s, i) => (
+            <div key={s.name} aria-hidden className="absolute inset-0 transition-opacity duration-700" style={{ background: s.sky, opacity: i === active ? 1 : 0 }} />
+          ))}
+          <div aria-hidden className="absolute inset-0 transition-opacity duration-1000" style={{ opacity: active === 2 ? 0.7 : 0, backgroundImage: "radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(#fff 1px,transparent 1.5px)", backgroundSize: "137px 149px,211px 193px" }} />
+          {/* Soleil puis lune carrés, qui traversent le ciel au fil du scroll */}
+          <div aria-hidden className="absolute size-14 transition-colors duration-700" style={{ left: "calc(4% + var(--p, 0) * 84%)", top: "calc(22% - sin(var(--p, 0) * 180deg) * 12%)", background: active === 2 ? "#dfe6f5" : "#fff3a8", boxShadow: "0 0 60px 12px rgb(255 240 170 / .35)" }} />
+
+          <header className="relative">
+            <h2 className="display text-[length:clamp(2.2rem,6vw,4.2rem)] [text-shadow:0_4px_0_rgb(0_0_0/.25)]">Comment faire</h2>
+            <div key={active} className="etape-texte" aria-live="polite">
+              <h3 className="font-pixel mt-2 text-xl sm:text-2xl"><span className="text-grass-300">Étape {active + 1}</span> · {STEPS[active].title}</h3>
+              <p className="mx-auto mt-1 max-w-xl text-balance text-sm font-semibold sm:text-base">{STEPS[active].text}</p>
+            </div>
+          </header>
+
+          <div className="relative w-full" style={{ maxWidth: "min(64rem, calc((100svh - 23rem) * 16 / 9 + 1rem))", minWidth: "min(100%, 20rem)" }}>
+            <div className="relative overflow-hidden rounded-2xl border-4 border-[#17191f] bg-black shadow-[0_40px_80px_-24px_rgb(0_0_0/.8)]">
+              {STEPS.map((s, i) => (
+                <div key={s.name} className={`transition duration-700 ${i ? "absolute inset-0" : ""} ${i === active ? "scale-100 opacity-100" : "pointer-events-none scale-110 opacity-0"}`}>{video(i)}</div>
+              ))}
+              {/* Les blocs se cassent à chaque changement d'étape */}
+              <div key={active} aria-hidden className="pointer-events-none absolute inset-0 grid grid-cols-8 grid-rows-5">
+                {Array.from({ length: 40 }, (_, n) => (
+                  <i key={n} className="etape-bloc" style={{ animationDelay: `${((n % 8) + Math.floor(n / 8) + ((n * 7) % 5)) * 35}ms`, background: n % 3 ? "#62c92a" : "#2c6a15" }} />
+                ))}
               </div>
             </div>
-            <div className="mt-auto pt-20">
-              <h3 className="font-pixel text-2xl text-white">{i + 1}. {name}</h3>
-              <p className="mt-2 text-sm text-white">{text}</p>
-            </div>
-          </article>
-        );
-      })}
+          </div>
+
+          <nav aria-label="Étapes" className="relative flex gap-1 rounded-xl bg-[#17191f]/90 p-1.5">
+            {STEPS.map((s, i) => (
+              <button key={s.name} onClick={() => go(i)} aria-current={i === active ? "step" : undefined} className={`font-pixel relative w-24 overflow-hidden rounded-md border-2 py-3 text-xs transition sm:w-36 sm:text-sm ${i === active ? "-translate-y-1 border-white bg-white/15" : "border-white/20 opacity-60 hover:opacity-100"}`}>
+                {i + 1}. {s.name}
+                <i ref={(b) => { bars.current[i] = b; }} className={`absolute bottom-0 left-0 h-1 w-0 bg-grass-400 ${i === active ? "" : "hidden"}`} />
+              </button>
+            ))}
+          </nav>
+          <div aria-hidden className="relative h-2 w-full max-w-md border-2 border-[#17191f] bg-black/50"><div className="h-full bg-grass-400" style={{ width: "calc(var(--p, 0) * 100%)" }} /></div>
+        </div>
+      )}
     </section>
   );
 }
