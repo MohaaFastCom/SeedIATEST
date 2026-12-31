@@ -15,7 +15,7 @@ export function ContainerScroll({ titleComponent, children }: { titleComponent: 
     <div ref={ref} className="px-3 py-20 sm:px-8 sm:py-28">
       <div className="mx-auto max-w-3xl text-center">{titleComponent}</div>
       <div className="mt-10" style={{ perspective: 1000 }}>
-        <motion.div style={calm ? undefined : { rotateX, scale }} className="mx-auto h-[34rem] w-full max-w-5xl overflow-hidden rounded-[24px] border-4 border-[#6c6c6c] bg-[#222] p-1.5 shadow-[0_37px_60px_-15px_rgb(0_0_0/.45)] md:h-[40rem] md:p-3">
+        <motion.div style={calm ? undefined : { rotateX, scale }} className="mx-auto w-full max-w-5xl overflow-hidden rounded-[24px] border-4 border-[#6c6c6c] bg-[#222] p-1.5 shadow-[0_37px_60px_-15px_rgb(0_0_0/.45)] md:p-3">
           {children}
         </motion.div>
       </div>
