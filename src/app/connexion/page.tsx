@@ -25,6 +25,7 @@ export default function Connexion() {
   const [user, setUser] = useState("");
 
   useEffect(() => {
+    if (new URLSearchParams(location.search).has("inscription")) setMode("signup");
     const reset = new URLSearchParams(location.search).has("reset");
     if (reset) setMode("reset");
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {

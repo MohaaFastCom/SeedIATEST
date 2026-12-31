@@ -11,6 +11,7 @@ import LogoVortex from "@/components/LogoVortex";
 import { Faq } from "@/components/Faq";
 import { Pricing } from "@/components/Pricing";
 import { supabase } from "@/lib/supabase";
+import { DemoLive } from "@/components/DemoLive";
 import { Steps } from "@/components/Steps";
 import { ServerPreview } from "@/components/ServerPreview";
 import { FREE_TOKENS } from "@/lib/tokens";
@@ -87,6 +88,8 @@ export default function Home() {
           <div aria-hidden className="floor" />
           <HeroScene />
         </section>
+
+        <DemoLive />
 
         <div className="overflow-clip rounded-3xl bg-[#17191f]">
         <section id="contenu" className="mx-auto max-w-3xl scroll-mt-20 px-4 py-24 text-center">
