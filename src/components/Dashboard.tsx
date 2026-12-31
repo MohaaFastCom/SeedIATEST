@@ -23,7 +23,7 @@ function History({ tasks }: { tasks: Task[] }) {
 function Week({ tasks }: { tasks: Task[] }) {
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(Date.now() - (6 - i) * 86_400_000); return { name: d.toLocaleDateString("fr-FR", { weekday: "short" }), n: tasks.filter((t) => new Date(t.created_at).toDateString() === d.toDateString()).length }; });
   const max = Math.max(1, ...days.map((d) => d.n));
-  return <section className={card}><h2 className="font-semibold">Demandes sur 7 jours (20 dernières)</h2>
+  return <section className={`${card} clair`}><h2 className="font-semibold">Demandes sur 7 jours (20 dernières)</h2>
     <div className="mt-3 flex h-28 items-end gap-2">{days.map((d, i) => <div key={i} className="flex h-full flex-1 flex-col justify-end text-center text-xs text-zinc-500"><span>{d.n || ""}</span><i className="block rounded-t bg-gradient-to-t from-grass-800 to-grass-400" style={{ height: `${Math.max(3, 70 * d.n / max)}%` }} />{d.name}</div>)}</div></section>;
 }
 
@@ -150,7 +150,7 @@ export function Dashboard() {
         : view === 0 ? <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">{[["Tokens", tokens ?? "—", "Solde disponible"], ["Demandes possibles", tokens === undefined ? "—" : Math.floor(tokens / TOKEN_COST), `${TOKEN_COST} tokens par demande`], ["Joueurs en ligne", players[id]?.online ?? "—", ips[id] || "Adresse à ajouter dans Réglages"], ["SeedBridge", status, server?.name ?? "Aucun serveur"]].map(([label, value, hint], n) => <div key={label} className={`${card} min-w-0 ${n === 0 ? "bg-[radial-gradient(120%_100%_at_50%_-20%,rgb(98_201_42/.35),transparent)]" : ""}`}><p className="text-sm text-zinc-400">{label}</p><p className="mt-4 truncate text-3xl font-semibold tracking-tight">{value}</p><p className="mt-1 truncate text-xs text-zinc-500">{hint}</p></div>)}</div>
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <div className={card}><LiveApply serverId={id} state={state} ensureServer={ensureServer} refresh={refresh} /></div>
+            <div className={`${card} clair`}><LiveApply serverId={id} state={state} ensureServer={ensureServer} refresh={refresh} /></div>
             {server && <div className="min-w-0 space-y-4">
               <Week tasks={state?.tasks ?? []} />
               <section className={card}><h2 className="mb-2 font-semibold">Dernières demandes</h2><History tasks={state?.tasks.slice(0, 5) ?? []} /></section>

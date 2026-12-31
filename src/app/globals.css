@@ -96,3 +96,15 @@ body { background: #17191f; color: #e8efe6; }
 @keyframes flotte { to { transform: translateY(-8px); } }
 @media (max-width: 480px) { .jaillit { translate: calc(-50% + var(--x) * .72) var(--y); font-size: .75rem; } }
 @media (prefers-reduced-motion: reduce) { .flux, .jaillit, .couvercle { animation-duration: 1ms !important; animation-iteration-count: 1; } }
+
+/* Cartes claires du dashboard : on inverse les couleurs des classes utilisées à l'intérieur */
+.clair {
+  --color-white: #14181f; --color-black: #fff;
+  --color-zinc-300: #3f3f46; --color-zinc-400: #52525b;
+  --color-grass-300: #2c6a15; --color-grass-400: #3c8a1c;
+  --color-amber-300: #b45309; --color-red-400: #dc2626;
+  background-color: #fff; color: #14181f; color-scheme: light;
+}
+.clair .bg-\[\#121613\] { background-color: #f6f8f5; }
+/* La fenêtre Ad Replay, en plein écran, garde ses couleurs sombres */
+.clair .fixed { --color-white: #fff; --color-black: #000; --color-grass-300: #b4f56a; --color-grass-400: #8ee53f; color: #fff; color-scheme: dark; }

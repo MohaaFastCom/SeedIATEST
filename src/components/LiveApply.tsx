@@ -107,7 +107,7 @@ export function LiveApply({ serverId, state, ensureServer, refresh }: Props) {
     {state?.code && <p className="rounded-2xl border border-grass-500 bg-grass-500/10 p-3 text-center"><span className="font-pixel">/seed pair {state.code}</span><span className="block text-xs text-zinc-500">Valable 10 minutes.</span></p>}
     {task && <div className="rounded-2xl border border-white/10 bg-white/[.03] p-4"><p className="mb-2 text-sm text-zinc-500">{task.plan.summary || task.prompt} ({STATUS[task.status] ?? task.status})</p>
       <ol className="space-y-2 border-l-2 border-grass-500 pl-4">{task.plan.actions.map((a, i) => { const r = task.results.find((x) => x.index === i);
-        return <li key={i}>{r ? (r.ok ? "✅" : "❌") : task.status === "running" ? "⏳" : "▫️"} {label(a)}{r && <span className="block text-xs text-zinc-500">{r.message}</span>}</li>; })}</ol>
+        return <li key={i}>{r ? (r.ok ? "✅" : "❌") : task.status === "running" ? "⏳" : "▫️"} {label(a).replace(/&[0-9a-fk-or]/gi, "")}{r && <span className="block text-xs text-zinc-500">{r.message}</span>}</li>; })}</ol>
       {task.prompt && task.status === "failed" && task.results[0]?.ok === false && <p className="mt-2 text-sm text-amber-300">Rien n’a été appliqué : tokens rendus.</p>}</div>}
     {replay && <AdReplay close={() => setReplay(false)} />}
   </section>;
