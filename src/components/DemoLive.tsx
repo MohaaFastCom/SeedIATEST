@@ -66,8 +66,8 @@ export function DemoLive() {
           <div className="relative aspect-video w-full">
             <img src={FOND} alt="Plateforme en ardoise dans un monde Minecraft au coucher du soleil" className="size-full object-cover" />
             <div className="absolute inset-2 md:inset-x-4 md:bottom-40 md:top-4">
-              {fini && choix?.id === "scoreboard" && <img src="/demo/scoreboard.png" alt="Scoreboard Minecraft affiché en jeu" className={`${ENTREE} absolute right-0 top-1/2 h-[min(100%,18rem)] w-auto -translate-y-1/2 starting:translate-x-10`} />}
-              {fini && choix?.id === "tab" && <img src="/demo/tab.png" alt="Liste TAB Minecraft affichée en jeu" className={`${ENTREE} mx-auto block h-[min(100%,18rem)] w-auto max-w-full object-contain object-top starting:scale-95`} />}
+              {fini && choix?.id === "scoreboard" && <img src="/demo/scoreboard.png" alt="Scoreboard Minecraft affiché en jeu" className={`${ENTREE} absolute right-0 top-1/2 h-[68%] w-auto md:h-[min(100%,18rem)] -translate-y-1/2 starting:translate-x-10`} />}
+              {fini && choix?.id === "tab" && <img src="/demo/tab.png" alt="Liste TAB Minecraft affichée en jeu" className={`${ENTREE} mx-auto block h-auto w-[68%] max-w-full md:h-[min(100%,18rem)] md:w-auto object-contain object-top starting:scale-95`} />}
               {fini && choix?.id === "menu" && (
                 <div className={`${ENTREE} flex size-full items-center justify-center starting:scale-[.92]`}>
                   <img src={MENU} alt="Menu de mini-jeux ouvert en jeu" className="max-h-full max-w-full rounded-md object-contain shadow-[0_24px_60px_rgb(0_0_0/.6)]" />

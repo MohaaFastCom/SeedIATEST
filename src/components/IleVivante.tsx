@@ -97,9 +97,9 @@ export function IleVivante() {
   };
 
   return (
-    <section ref={section} id="contenu" className="relative h-[420vh] rounded-3xl bg-[#17191f]">
+    <section ref={section} id="contenu" className="relative -mx-2 h-[420vh] bg-[#17191f] sm:-mx-3">
       <span id="etapes" className="absolute top-[100vh]" />
-      <div className="sticky top-0 flex h-svh flex-col overflow-hidden rounded-3xl px-4 pb-4 pt-24 text-white">
+      <div className="sticky top-0 flex h-dvh flex-col overflow-hidden px-4 pb-4 pt-24 text-white">
         {/* Le jour tombe au fil du scroll */}
         <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-[#1668d9] to-[#8fd3fb]" />
         <div aria-hidden className="absolute inset-0 bg-[#17191f] bg-[radial-gradient(1.5px_1.5px_at_20%_30%,#fff,transparent),radial-gradient(1.5px_1.5px_at_70%_60%,#fff,transparent),radial-gradient(1px_1px_at_40%_80%,#fff,transparent)] bg-[length:230px_190px]" style={{ opacity: borne((cp - 0.8) / 2.4) }} />
