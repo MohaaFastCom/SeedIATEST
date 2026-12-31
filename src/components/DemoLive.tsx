@@ -6,45 +6,47 @@ import { ContainerScroll } from "@/components/ui/container-scroll";
 import { FREE_TOKENS } from "@/lib/tokens";
 
 type Id = "lobby" | "scoreboard" | "menu";
-// REMPLACER ICI : mettez vos captures dans public/demo/ puis renseignez avant / apres
-// (ex. "/demo/lobby-apres.webp"). Tant que c'est vide, le décor dessiné est affiché.
+// TODO: mettre capture/vidéo shaders avant & après
+// Déposez vos fichiers dans public/demo/ puis écrivez leur chemin ci-dessous.
+// Vidéo (.mp4, .webm) ou image (.webp, .jpg). Chaîne vide = fond sombre d'attente.
+// Même cadrage avant et après pour un fondu propre.
 const SCENARIOS: { id: Id; prompt: string; mots: RegExp; avant: string; apres: string }[] = [
-  { id: "lobby", prompt: "Crée un lobby médiéval", mots: /lobby|m[ée]di|ch[âa]teau/i, avant: "", apres: "" },
-  { id: "scoreboard", prompt: "Ajoute un scoreboard BedWars", mots: /score|bed ?wars/i, avant: "", apres: "" },
-  { id: "menu", prompt: "Fais un menu 3 modes", mots: /menu|mode/i, avant: "", apres: "" },
+  { id: "lobby", prompt: "Crée un lobby médiéval", mots: /lobby|m[ée]di|ch[âa]teau/i, avant: "", apres: "" }, // TODO: "/demo/lobby-avant.mp4", "/demo/lobby-apres.mp4"
+  { id: "scoreboard", prompt: "Ajoute un scoreboard BedWars", mots: /score|bed ?wars/i, avant: "", apres: "" }, // TODO: "/demo/bedwars-avant.webp", "/demo/bedwars-apres.webp"
+  { id: "menu", prompt: "Fais un menu 3 modes", mots: /menu|mode/i, avant: "", apres: "" }, // TODO: "/demo/menu-avant.webp", "/demo/menu-apres.webp"
 ];
 const ETAPES = ["Monde généré", "Interface appliquée", "Synchronisé en direct"];
 const EASE = "ease-[cubic-bezier(0.22,1,0.36,1)]";
 
-function Decor({ id }: { id?: Id }) {
+function Media({ src, alt, apres }: { src: string; alt: string; apres?: boolean }) {
+  if (!src) return <div className={`size-full ${apres ? "bg-[radial-gradient(90%_70%_at_50%_25%,#14392b,#0b1210_55%,#060809)]" : "bg-[radial-gradient(90%_70%_at_50%_25%,#222b36,#0e1217_55%,#060809)]"}`} />;
+  // muted est forcé via ref : sans cela, certains navigateurs bloquent la lecture automatique
+  if (/\.(mp4|webm)$/i.test(src)) return <video ref={(v) => { if (v) { v.muted = true; v.play().catch(() => {}); } }} src={src} aria-label={alt} autoPlay loop muted playsInline className="size-full object-cover" />;
+  return <img src={src} alt={alt} className="size-full object-cover" />;
+}
+
+// HUD léger affiché par-dessus le résultat. Retirez-le si votre capture contient déjà l'interface.
+function Hud({ id }: { id: Id }) {
+  const boite = "absolute bg-black/45 font-pixel text-xs text-white backdrop-blur-sm [text-shadow:1px_1px_0_#000]";
+  if (id === "lobby") return (
+    <div className={`${boite} left-1/2 top-4 w-64 -translate-x-1/2 rounded-md px-3 py-2 text-center`}>
+      Bienvenue au Royaume
+      <div className="mt-1.5 h-1 bg-amber-400" />
+    </div>
+  );
+  if (id === "scoreboard") return (
+    <div className={`${boite} right-3 top-4 w-40 rounded-sm px-3 py-2 leading-5`}>
+      <p className="text-center text-yellow-300">BEDWARS</p>
+      {[["Rouge", "text-red-400", "✔"], ["Bleu", "text-sky-400", "✔"], ["Vert", "text-green-400", "3"], ["Jaune", "text-yellow-300", "✘"]].map(([n, c, v]) => <p key={n} className="flex justify-between"><span className={c}>{n}</span>{v}</p>)}
+      <p className="text-zinc-300">Kills : 0</p>
+    </div>
+  );
   return (
-    <div className="absolute inset-0 bg-gradient-to-b from-[#6fa8e8] to-[#dceefa]">
-      <svg aria-hidden viewBox="0 0 160 90" preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges" className="absolute inset-x-0 top-0 h-[55%] w-full sm:h-full">
-        <path fill="#fff" opacity=".7" d="M18 14h8v-4h12v4h8v5H18zM112 22h7v-4h10v4h8v4h-25z" />
-        <path fill="#62c92a" d="M0 58h160v5H0z" /><path fill="#8a5a36" d="M0 63h160v27H0z" />
-        {id === "lobby" && <g>
-          <path fill="#8b919b" d="M45 36h70v22H45zM38 24h16v34H38zM106 24h16v34h-16z" />
-          <path fill="#6d737d" d="M38 20h4v4h-4zM50 20h4v4h-4zM106 20h4v4h-4zM118 20h4v4h-4zM58 32h6v4h-6zM74 32h12v4H74zM96 32h6v4h-6z" />
-          <path fill="#4a2f1b" d="M73 43h14v15H73z" /><path fill="#c8372d" d="M58 40h6v10h-6zM96 40h6v10h-6z" />
-          <path fill="#ffd34d" d="M44 32h4v5h-4zM112 32h4v5h-4z" />
-        </g>}
-      </svg>
-      <div className="absolute inset-x-0 bottom-0 h-[45%] bg-[#8a5a36] sm:hidden" />
-      {id === "scoreboard" && (
-        <div className="absolute right-3 top-1/4 w-44 bg-black/60 p-3 font-pixel text-xs leading-6 text-white">
-          <p className="text-center text-yellow-300">BEDWARS</p>
-          {[["Rouge", "text-red-400", "✔"], ["Bleu", "text-sky-400", "✔"], ["Vert", "text-green-400", "3"], ["Jaune", "text-yellow-300", "✘"]].map(([n, c, v]) => <p key={n} className="flex justify-between"><span className={c}>{n}</span>{v}</p>)}
-          <p className="text-zinc-300">Kills : 0</p>
-        </div>
-      )}
-      {id === "menu" && (
-        <div className="absolute left-1/2 top-[22%] w-64 -translate-x-1/2 border-4 border-[#555] bg-[#c6c6c6] p-3 text-center font-pixel text-xs text-[#333]">
-          <p>Choisissez un mode</p>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {[["⚔️", "PvP"], ["🛏️", "BedWars"], ["🌲", "Survie"]].map(([i, n]) => <div key={n} className="border-2 border-white bg-[#8b8b8b] py-2 text-white"><span className="block text-2xl">{i}</span>{n}</div>)}
-          </div>
-        </div>
-      )}
+    <div className={`${boite} left-1/2 top-6 w-72 -translate-x-1/2 rounded-md border border-white/20 p-3 text-center`}>
+      <p>Choisissez un mode</p>
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        {["PvP", "BedWars", "Survie"].map((n) => <p key={n} className="border border-white/25 bg-white/10 py-3">{n}</p>)}
+      </div>
     </div>
   );
 }
@@ -95,11 +97,14 @@ export function DemoLive() {
         <p className="mt-4 text-zinc-600">Aperçu interactif — aucun plugin requis pour essayer.</p>
       </>}>
         <div className="relative size-full overflow-hidden rounded-2xl">
-          {choix?.avant ? <img src={choix.avant} alt="Monde avant modification" className="absolute inset-0 size-full object-cover" /> : <Decor />}
-          {/* Le résultat apparaît en fondu par-dessus l’état « avant » */}
-          {fini && choix && <div key={choix.id} className={`absolute inset-0 transition duration-700 ${EASE} starting:scale-105 starting:opacity-0 motion-reduce:transition-none`}>
-            {choix.apres ? <img src={choix.apres} alt={`Après : ${choix.prompt}`} className="size-full object-cover" /> : <Decor id={choix.id} />}
+          <Media src={(choix ?? SCENARIOS[0]).avant} alt="Monde avant modification" />
+          {/* Chargé caché pendant les 3 étapes, puis révélé en fondu avec micro-zoom */}
+          {choix && <div key={choix.id} aria-hidden={!fini} className={`absolute inset-0 transition duration-1000 ${EASE} motion-reduce:transition-none ${fini ? "scale-100 opacity-100" : "scale-105 opacity-0"}`}>
+            <Media src={choix.apres} alt={`Après : ${choix.prompt}`} apres />
           </div>}
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 to-transparent to-45%" />
+          <div aria-hidden className="pointer-events-none absolute inset-0 shadow-[inset_0_0_120px_30px_rgb(0_0_0/.5)]" />
+          {choix && <div className={`pointer-events-none absolute inset-0 transition-opacity delay-200 duration-700 ${fini ? "opacity-100" : "opacity-0"}`} aria-hidden={!fini}><Hud id={choix.id} /></div>}
 
           <div className="absolute inset-x-2 bottom-2 mx-auto max-w-xl space-y-2 sm:bottom-5">
             {bulle && <p className="ml-auto w-fit max-w-[85%] break-words rounded-2xl bg-zinc-900/75 px-4 py-2 text-sm text-white backdrop-blur">{bulle}</p>}
