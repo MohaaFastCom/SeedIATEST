@@ -12,9 +12,19 @@ const FAQ = [
   ["Et si le résultat ne me plaît pas ?", "Cliquez sur Undo ou tapez /seed undo en jeu : la dernière opération est annulée, gratuitement. L’état précédent est enregistré sur votre serveur avant la modification. Un titre déjà affiché ne s’annule pas, et une zone contenant un coffre n’est pas modifiée."],
   ["Comment fonctionne la facturation ?", "Le paiement passe par Stripe : SeedAI ne voit pas votre numéro de carte. Le pack est payé une seule fois. L’abonnement se renouvelle chaque mois et s’annule depuis le dashboard."],
   ["SeedAI héberge-t-il mon serveur ?", "Non. Votre serveur reste chez votre hébergeur. SeedAI n’est pas affilié à Mojang ou Microsoft."],
+  ["Faut-il ouvrir un port sur mon serveur ?", "Non. SeedBridge se connecte lui-même au site."],
+  ["Mon appairage ne fonctionne plus, que faire ?", "Un code d’appairage expire après 10 minutes, et un appairage après 30 jours. Générez un nouveau code dans le dashboard, puis tapez /seed pair CODE en jeu."],
+  ["Ai-je besoin de LuckPerms ?", "Seulement pour les grades. Ils nécessitent le plugin LuckPerms sur votre serveur."],
+  ["Une demande refusée est-elle débitée ?", "Non, une demande refusée n’est pas débitée."],
+  ["Les tokens non utilisés sont-ils perdus ?", "Non, ils restent sur votre compte."],
+  ["Comment annuler l’abonnement ?", "À tout moment depuis le dashboard, avec « Gérer mon abonnement »."],
+  ["Combien de demandes avec les tokens offerts ?", `Les ${FREE_TOKENS} tokens offerts permettent ${Math.floor(FREE_TOKENS / TOKEN_COST)} demandes à ${TOKEN_COST} tokens chacune.`],
+  ["Mes coffres risquent-ils d’être écrasés ?", "Une zone qui contient un coffre n’est pas modifiée."],
+  ["L’IA peut-elle lancer n’importe quelle commande ?", "Non. SeedBridge n’exécute qu’une liste fermée d’actions, sans commande libre."],
+  ["Qui peut utiliser /seed en jeu ?", "La commande est réservée aux joueurs OP."],
 ];
 
-const GROUPS: [label: string, questions: number[]][] = [["Installation", [0, 1, 2, 8]], ["Facturation", [5, 7]], ["En jeu", [3, 4, 6]]];
+const GROUPS: [label: string, questions: number[]][] = [["Installation", [0, 1, 2, 9, 10, 11, 8]], ["Facturation", [5, 7, 12, 13, 14, 15]], ["En jeu", [4, 6, 3, 16, 17, 18]]];
 const field = "w-full rounded-xl border-2 border-zinc-200 px-4 py-3 text-sm outline-none focus:border-grass-500";
 
 export function Faq() {
