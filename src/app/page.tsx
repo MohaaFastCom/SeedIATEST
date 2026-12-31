@@ -1,6 +1,5 @@
 "use client";
 import { Hosts } from "@/components/Hosts";
-import { ZipChest } from "@/components/ZipChest";
 import { HeroScene } from "@/components/HeroScene";
 import { useEffect, useState } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -12,7 +11,7 @@ import { Faq } from "@/components/Faq";
 import { Pricing } from "@/components/Pricing";
 import { supabase } from "@/lib/supabase";
 import { DemoLive } from "@/components/DemoLive";
-import { Steps } from "@/components/Steps";
+import { IleVivante } from "@/components/IleVivante";
 import { ServerPreview } from "@/components/ServerPreview";
 import { FREE_TOKENS } from "@/lib/tokens";
 
@@ -21,18 +20,11 @@ const IDEAS = {
   "Créatif entre amis": "Pose une plateforme en quartz de 32x1x32, arrête le cycle jour et nuit et crée un grade Bâtisseur",
   "Survie chill": "Désactive les dégâts de chute, empêche les mobs d'abîmer les blocs et crée un grade VIP doré",
 };
-const TABS = {
-  Plugins: "Avec PaperMC, les .jar compatibles avec votre version sont téléchargés depuis Modrinth et rangés dans plugins/.",
-  Grades: "Les grades LuckPerms sont déjà créés avec leurs préfixes colorés. Indiquez votre pseudo et vous êtes admin.",
-  Réglages: "server.properties, bukkit.yml et le message d'accueil coloré sont remplis selon votre description.",
-};
-const title = "display text-5xl sm:text-7xl";
 
 export default function Home() {
   const [prompt, setPrompt] = useState("");
   const router = useRouter();
   const [typed, setTyped] = useState("");
-  const [tab, setTab] = useState<keyof typeof TABS>("Plugins");
   const [preview, setPreview] = useState("Survie médiévale");
 
   useEffect(() => {
@@ -91,21 +83,7 @@ export default function Home() {
 
         <DemoLive />
 
-        <div className="overflow-clip rounded-3xl bg-[#17191f]">
-        <section id="contenu" className="mx-auto max-w-3xl scroll-mt-20 px-4 py-24 text-center">
-          <h2 className={title}>Tout ça<br /><span className="text-grass-400">dans le zip.</span></h2>
-          <div className="mt-8 flex justify-center gap-3">
-            {(Object.keys(TABS) as (keyof typeof TABS)[]).map((t) => (
-              <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className={`rounded-lg border-4 px-4 py-2 font-pixel transition hover:-translate-y-1 ${tab === t ? "border-white bg-grass-500/30 text-white" : "border-white/15 bg-white/5 text-zinc-400"}`}>{t}</button>
-            ))}
-          </div>
-          <p className="mx-auto mt-6 min-h-20 max-w-lg text-lg text-zinc-400">{TABS[tab]}</p>
-          <ZipChest tab={tab} />
-        </section>
-
-        <Steps />
-
-        </div>
+        <IleVivante />
 
         <Hosts />
 
