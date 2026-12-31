@@ -87,12 +87,12 @@ body { background: #17191f; color: #e8efe6; }
 @media (prefers-reduced-motion: reduce) { .block-btn::after { display: none; } }
 
 /* Orbite des hébergeurs et coffre du zip */
-.orbite { animation: orbite linear infinite; }
-@keyframes orbite { to { rotate: 360deg; } }
+.flux { animation: flux 1.6s linear infinite; }
+@keyframes flux { to { stroke-dashoffset: -80; } }
 .couvercle { translate: -50% 0; animation: ouvre .6s cubic-bezier(.3,1.6,.5,1) forwards; }
 @keyframes ouvre { to { translate: -50% -34px; rotate: -8deg; } }
 .jaillit { translate: calc(-50% + var(--x)) var(--y); animation: jaillit .6s cubic-bezier(.3,1.5,.5,1) backwards, flotte 2.4s ease-in-out infinite alternate; }
 @keyframes jaillit { from { translate: -50% 0; scale: .2; opacity: 0; } }
 @keyframes flotte { to { transform: translateY(-8px); } }
 @media (max-width: 480px) { .jaillit { translate: calc(-50% + var(--x) * .72) var(--y); font-size: .75rem; } }
-@media (prefers-reduced-motion: reduce) { .orbite, .jaillit, .couvercle { animation-duration: 1ms !important; animation-iteration-count: 1; } }
+@media (prefers-reduced-motion: reduce) { .flux, .jaillit, .couvercle { animation-duration: 1ms !important; animation-iteration-count: 1; } }
