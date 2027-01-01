@@ -10,6 +10,8 @@ const lines = (max: number, length: number) => z.array(z.string().max(length)).m
 const effect = z.strictObject({ kind: z.enum(["message", "title", "give", "effect", "coins", "heal", "spawn"]), value: z.string().max(120), amount: z.int().min(0).max(100000) });
 const button = z.strictObject({ label: z.string().min(1).max(48), icon: z.string().max(40), cost: z.int().min(0).max(100000), cooldown: z.int().min(0).max(604800), effects: z.array(effect).min(1).max(10) });
 const element = z.strictObject({ trigger: z.enum(["npc", "item", "join", "command"]), name: z.string().min(1).max(48), icon: z.string().max(40), buttons: z.array(button).min(1).max(27) });
+const game = z.strictObject({ mode: z.enum(["parkour", "tntrun", "spleef", "skywars", "bedwars", "duel"]), name: z.string().min(1).max(32), description: z.string().max(60), block: z.enum(BLOCKS), size: z.int().min(8).max(30) });
+const names = z.array(z.string().min(1).max(48)).max(8).optional();
 export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.enum(["spawn_structure"]), structure: z.enum(["house", "tower", "wall", "platform", "arena"]), material: z.enum(MATERIALS), width: size(3), height: size(1), depth: size(3) }),
   z.strictObject({ type: z.enum(["set_gamerule"]), rule: z.enum(["keepInventory", "doDaylightCycle", "doWeatherCycle", "mobGriefing", "doMobSpawning", "fallDamage", "randomTickSpeed"]), value: z.union([z.boolean(), z.int().min(0).max(100)]) }),
@@ -17,14 +19,18 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.enum(["send_title"]), title: z.string().min(1).max(40), subtitle: z.string().max(60) }),
   z.strictObject({ type: z.enum(["build_custom"]), name: z.string().max(40), parts: z.array(part).min(1).max(400) }),
   z.strictObject({ type: z.enum(["build_template"]), template: z.enum(["lobby", "arena", "house", "castle"]), theme: z.enum(["quartz", "medieval", "dark", "desert"]), size: z.int().min(9).max(41), palette: z.array(z.enum(BLOCKS)).max(7), center: z.enum(["auto", "fountain", "monument", "tree", "crystal"]), roof: z.enum(["auto", "halo", "dome", "open"]), floor: z.enum(["auto", "rings", "rays", "checker"]), extra: z.array(part).max(40) }),
-  z.strictObject({ type: z.enum(["create_game_menu"]), title: z.string().min(1).max(32), itemName: z.string().min(1).max(32), games: z.array(z.strictObject({ mode: z.enum(["parkour", "tntrun", "spleef", "skywars", "bedwars", "duel"]), name: z.string().min(1).max(32), description: z.string().max(60), block: z.enum(BLOCKS), size: z.int().min(8).max(30) })).min(1).max(7), rules: z.array(z.string().max(60)).max(8).optional() }),
-  z.strictObject({ type: z.enum(["set_sidebar"]), title: z.string().max(32), lines: lines(15, 64).min(1) }),
-  z.strictObject({ type: z.enum(["set_tablist"]), header: lines(4, 64), footer: lines(4, 64), nameFormat: z.string().max(48) }),
+  z.strictObject({ type: z.enum(["create_game_menu"]), title: z.string().min(1).max(32), itemName: z.string().min(1).max(32), games: z.array(game).min(1).max(7), rules: z.array(z.string().max(60)).max(8).optional() }),
+  z.strictObject({ type: z.enum(["set_sidebar"]), title: z.string().max(32).optional(), lines: lines(15, 64).min(1).optional() }),
+  z.strictObject({ type: z.enum(["set_tablist"]), header: lines(4, 64).optional(), footer: lines(4, 64).optional(), nameFormat: z.string().max(48).optional() }),
+  z.strictObject({ type: z.enum(["patch_menu"]), title: z.string().min(1).max(32).optional(), itemName: z.string().min(1).max(32).optional(), rules: z.array(z.string().max(60)).max(8).optional(), add: z.array(game).max(7).optional(), update: z.array(z.strictObject({ target: z.string().min(1).max(48), name: game.shape.name.optional(), description: game.shape.description.optional(), block: game.shape.block.optional(), size: game.shape.size.optional() })).max(7).optional(), remove: names }),
+  z.strictObject({ type: z.enum(["patch_system"]), coinsPerKill: z.int().min(0).max(1000).optional(), coinsPerMob: z.int().min(0).max(100).optional(), upsert: z.array(element).max(8).optional(), remove: names }),
   z.strictObject({ type: z.enum(["create_system"]), name: z.string().max(48), coinsPerKill: z.int().min(0).max(1000), coinsPerMob: z.int().min(0).max(100), elements: z.array(element).min(1).max(8) }),
-  z.strictObject({ type: z.enum(["undo_last"]) }),
+  z.strictObject({ type: z.enum(["undo_last"]), revision: z.string().max(64).optional() }),
 ]).superRefine((a, ctx) => {
   if (a.type === "set_gamerule" && (typeof a.value === "number") !== (a.rule === "randomTickSpeed"))
     ctx.addIssue({ code: "custom", path: ["value"], message: "Type de valeur incorrect pour cette gamerule" });
+  if (["set_sidebar", "set_tablist", "patch_menu", "patch_system"].includes(a.type) && Object.values(a).filter((v) => v !== undefined).length < 2)
+    ctx.addIssue({ code: "custom", message: "Retouche vide : indique au moins un champ à changer" });
 });
 export const planSchema = z.strictObject({ summary: z.string().max(900), actions: z.array(actionSchema).max(8) })
   .refine((p) => p.actions.reduce((n, a) => n + (a.type === "spawn_structure" ? a.width * a.height * a.depth : a.type === "build_custom" ? a.parts.reduce((t, p) => t + p.w * p.h * p.d, 0) : 0), 0) <= MAX_BLOCKS, `Plus de ${MAX_BLOCKS} blocs demandés`)
@@ -36,8 +42,10 @@ export const label = (a: Action) =>
   : a.type === "set_gamerule" ? `Gamerule ${a.rule} = ${a.value}`
   : a.type === "configure_luckperms_group" ? `Grade ${a.group}`
   : a.type === "build_custom" ? `Construire ${a.name}`
-  : a.type === "set_sidebar" ? `Scoreboard « ${a.title} »`
-  : a.type === "set_tablist" ? "TAB personnalisé"
+  : a.type === "set_sidebar" ? (a.title ? `Scoreboard « ${a.title} »` : "Lignes du scoreboard")
+  : a.type === "set_tablist" ? "TAB"
+  : a.type === "patch_menu" ? "Retouche du menu"
+  : a.type === "patch_system" ? "Retouche du système"
   : a.type === "create_game_menu" ? `Menu « ${a.title} » : ${a.games.map((g) => g.name).join(", ")}`
   : a.type === "create_system" ? `Système « ${a.name} » (${a.elements.map((e) => e.name).join(", ")})`
   : a.type === "send_title" ? `Titre « ${a.title} »` : "Annuler la dernière opération";
