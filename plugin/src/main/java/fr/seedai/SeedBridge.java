@@ -97,7 +97,7 @@ public final class SeedBridge extends JavaPlugin {
         if (busy || getConfig().getString("token", "").isEmpty()) return;
         busy = true;
         JsonObject body = new JsonObject();
-        body.addProperty("protocol", 3);
+        body.addProperty("protocol", 4);
         // État envoyé après un changement, puis une fois par minute (grades modifiés à la main)
         boolean report = dirty || polls++ % 30 == 0;
         if (report) body.add("state", state());
@@ -153,7 +153,7 @@ public final class SeedBridge extends JavaPlugin {
     /** Ce qui existe en jeu : le site s'en sert pour ne demander que des retouches. */
     private JsonObject state() {
         JsonObject s = new JsonObject();
-        s.addProperty("protocol", 3);
+        s.addProperty("protocol", 4);
         s.addProperty("revision", revisions.head());
         for (String key : new String[] {"sidebar", "tab", "matchRules"}) {
             var section = getConfig().getConfigurationSection("hud." + key);
@@ -328,16 +328,17 @@ public final class SeedBridge extends JavaPlugin {
             case "build_custom" -> custom(a, snap, file, done);
             case "set_sidebar", "set_tablist" -> {
                 String key = a.get("type").getAsString().equals("set_sidebar") ? "sidebar" : "tab";
+                if (a.has("scope") && a.get("scope").getAsString().equals("bedwars")) key = "bedwars";
                 Revisions.backup(getConfig(), snap, key);
                 save(snap, file);
                 for (var field : a.entrySet()) {
-                    if (field.getKey().equals("type")) continue;
+                    if (field.getKey().equals("type") || field.getKey().equals("scope")) continue;
                     JsonElement v = field.getValue();
                     getConfig().set("hud." + key + "." + field.getKey(), v.isJsonArray() ? v.getAsJsonArray().asList().stream().map(JsonElement::getAsString).toList() : v.getAsString());
                 }
                 saveConfig();
                 hud.refresh();
-                done.accept(true, key.equals("sidebar") ? "Scoreboard mis à jour" : "TAB mis à jour");
+                done.accept(true, key.equals("tab") ? "TAB mis à jour" : "Scoreboard mis à jour");
             }
             case "create_game_menu" -> {
                 Revisions.backup(getConfig(), snap, "menu");

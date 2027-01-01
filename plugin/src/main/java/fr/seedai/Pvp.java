@@ -372,6 +372,23 @@ final class Pvp implements Listener {
                 }
                 lines.addAll(List.of("", "Éliminations : &a" + m.kills.getOrDefault(id, 0)));
             }
+            // Personnalisation réservée aux parties BedWars : le hub (hud.sidebar) n'est jamais lu ici
+            String title = null;
+            if (m.mode.equals("bedwars")) {
+                title = plugin.getConfig().getString("hud.bedwars.title");
+                List<String> custom = plugin.getConfig().getStringList("hud.bedwars.lines");
+                if (!custom.isEmpty()) {
+                    List<String> teams = new ArrayList<>();
+                    for (int slot : m.teams) teams.add(NAMES[slot] + " &f: " + (m.beds.containsValue(slot) ? "&a✔" : m.players.containsValue(slot) ? "&e1" : "&c✘"));
+                    List<String> out = new ArrayList<>();
+                    for (String l : custom) {
+                        if (l.contains("%teams%")) out.addAll(teams);
+                        else out.add(l.replace("%player%", p.getName()).replace("%online%", String.valueOf(m.players.size())).replace("%max%", String.valueOf(m.spawns.size()))
+                            .replace("%kills%", String.valueOf(m.kills.getOrDefault(id, 0))).replace("%ping%", String.valueOf(p.getPing())));
+                    }
+                    lines = out;
+                }
+            }
             Scoreboard board = m.boards.computeIfAbsent(id, k -> Bukkit.getScoreboardManager().getNewScoreboard());
             Objective o = board.getObjective("match");
             if (o == null) {
@@ -379,6 +396,7 @@ final class Pvp implements Listener {
                 o.setDisplaySlot(DisplaySlot.SIDEBAR);
                 o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
             }
+            if (title != null) o.displayName(text(title));
             for (int i = 0; i < 15; i++) {
                 if (i >= lines.size()) { board.resetScores("l" + i); continue; }
                 Score line = o.getScore("l" + i);
