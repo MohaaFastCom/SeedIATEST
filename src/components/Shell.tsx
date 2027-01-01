@@ -14,13 +14,13 @@ export function Sidebar({ view, setView, tokens, user, servers, id, select, done
   return (
     <>
       <nav aria-label="Navigation" className="m-2 flex gap-1 overflow-x-auto rounded-2xl bg-[#0d0d0f] p-1.5 lg:sticky lg:top-2 lg:mr-0 lg:h-[calc(100vh-1rem)] lg:flex-col">
-        <a href="/" aria-label="Accueil" className="font-pixel shrink-0 py-2 text-center text-xl text-[#8ee53f] lg:mb-2">S</a>
+        <a href="/" aria-label="Accueil" className="grid shrink-0 place-items-center py-1 lg:mb-2"><img src="/seedai-symbol.png" alt="SeedAI" className="levite w-11" /></a>
         {RAIL.map(([v, label], i) => (
           <button key={v} onClick={() => setView(v)} aria-current={view === v ? "page" : undefined} className={`flex min-w-16 flex-col items-center gap-1 rounded-xl py-2 text-[11px] ${i === 3 ? "lg:mt-auto" : ""} ${view === v ? "bg-[#26262b] text-[#fff] shadow-[0_0_22px_rgb(142_229_63/.35)]" : "text-[#9a9aa3] hover:text-[#fff]"}`}><Icon i={v} />{label}</button>
         ))}
       </nav>
       <aside className="my-2 hidden flex-col gap-1 overflow-y-auto rounded-2xl border border-zinc-200 bg-[#f8f8f8] p-3 text-sm lg:sticky lg:top-2 lg:flex lg:h-[calc(100vh-1rem)]">
-        <p className="mb-2 px-2 text-lg font-bold">SeedAI</p>
+        <p className="marque mb-2 px-2 text-xl">Seed<span className="text-grass-400">AI</span></p>
         {["Live Apply", "Mes serveurs", "Historique"].map((label, i) => <button key={label} onClick={() => setView(i)} className={row(view === i)}><Icon i={i} />{label}</button>)}
         <p className="mt-4 px-3 text-xs text-zinc-500">Serveurs</p>
         {servers.map((s) => <button key={s.id} onClick={() => select(s.id)} className={row(s.id === id)}><i className="size-2 rounded-full bg-grass-500" /><span className="truncate">{s.name}</span></button>)}

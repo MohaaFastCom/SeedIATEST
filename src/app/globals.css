@@ -114,3 +114,42 @@ body { background: #17191f; color: #e8efe6; }
 @keyframes etape-entre { from { opacity: 0; translate: 0 18px; } }
 .etape-bloc { animation: etape-casse .35s ease-in both; }
 @keyframes etape-casse { to { opacity: 0; scale: .2; } }
+
+/* Dashboard : police nette, sauf le logo */
+.clair .display, .clair .font-pixel { font-family: var(--font-inter), system-ui, sans-serif; font-weight: 700; text-transform: none; letter-spacing: -.03em; }
+.clair .marque { font-family: var(--font-pixel), monospace; }
+/* Reflet « swoosh » sur les boutons */
+.clair :is(button,a).bg-grass-400, .swosh, .pt-cta { position: relative; overflow: hidden; }
+.clair :is(button,a).bg-grass-400::after, .swosh::after, .pt-cta::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .6) 50%, transparent 65%); translate: -110% 0; animation: swosh 3.2s ease-in-out infinite; }
+.clair :is(button,a).bg-grass-400:hover::after, .swosh:hover::after, .pt-cta:hover::after { animation-duration: 1s; }
+.clair button:disabled::after { display: none; }
+@keyframes swosh { 35%, 100% { translate: 110% 0; } }
+@media (prefers-reduced-motion: reduce) { .clair button::after, .clair a::after { display: none; } }
+/* Tableau des tarifs et du parrainage */
+.pt { text-align: center; padding-block: 1rem; }
+.pt-eyebrow { font-family: var(--font-pixel), monospace; font-size: .8rem; color: #3c8a1c; text-transform: uppercase; }
+.pt h2 { font-size: clamp(1.9rem, 4vw, 2.7rem); font-weight: 500; line-height: 1.12; letter-spacing: -.04em; max-width: 38rem; margin: .6rem auto 1rem; text-wrap: balance; }
+.pt-sub { color: #6b6b73; max-width: 32rem; margin: 0 auto 1.5rem; font-size: .95rem; }
+.pt-toggle { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 99px; background: #fff; border: 1px solid #e4e4e0; }
+.pt-toggle i { position: absolute; inset: 3px 50% 3px 3px; border-radius: 99px; background: #3c8a1c; transition: translate .35s cubic-bezier(.3,1.3,.5,1); }
+.pt-toggle i.on { translate: 100% 0; }
+.pt-toggle button { position: relative; padding: .45rem 1.1rem; font-size: .8rem; font-weight: 600; color: #6b6b73; }
+.pt-toggle button[aria-pressed="true"] { color: #fff; }
+.pt-box { margin-top: 1.5rem; border: 1px solid #e4e4e0; border-radius: 22px; overflow: hidden; background: #f6f6f3; text-align: left; }
+.pt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1px; background-color: #e9e9e5; }
+.pt-col { display: flex; flex-direction: column; gap: .65rem; padding: 1.4rem 1.15rem; background: #fff; }
+.pt-col.hot { box-shadow: inset 0 6px 0 #62c92a, inset 0 11px 0 #8a5a33; }
+.pt-chip { font-size: .7rem; font-weight: 600; color: #6b6b73; }
+.pt-name { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+.pt-badge { border-radius: 99px; background: #111114; color: #fff; font-size: .62rem; padding: .22rem .55rem; }
+.pt-desc { font-size: .8rem; color: #6b6b73; min-height: 2.4rem; }
+.pt-price { font-size: 2.2rem; font-weight: 500; letter-spacing: -.04em; }
+.pt-price small { font-size: .75rem; color: #8b8b93; letter-spacing: 0; margin-left: .25rem; }
+.pt-cta { width: 100%; border-radius: 99px; padding: .72rem; font-size: .8rem; font-weight: 700; background: #fff; border: 1px solid #ececea; box-shadow: 0 8px 18px -6px rgb(0 0 0 / .16); transition: translate .2s; }
+.pt-cta:hover { translate: 0 -2px; }
+.pt-col.hot .pt-cta, .pt-cta.vert { background: #3c8a1c; border-color: #3c8a1c; color: #fff; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #8ee53f; }
+.pt-list { display: grid; gap: .55rem; border-top: 1px solid #ececea; padding-top: .9rem; margin-top: .3rem; font-size: .78rem; }
+.pt-list li { display: flex; align-items: center; gap: .6rem; }
+.pt-list li::before { content: ""; flex: none; width: 1.5rem; height: 1.5rem; border-radius: 7px; border: 1px solid #ececea; background: #f6f6f3 linear-gradient(#62c92a 50%, #8a5a33 50%) center / 9px 9px no-repeat; }
+.pt-band { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.25rem; border-top: 1px solid #e4e4e0; }
+.pt-tag { display: inline-block; margin: .5rem .35rem 0 0; padding: .2rem .65rem; border-radius: 99px; border: 1px solid #e4e4e0; background: #fff; font-size: .7rem; color: #6b6b73; }

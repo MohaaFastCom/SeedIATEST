@@ -144,10 +144,10 @@ export function Dashboard() {
         : view === 4 ? <Billing tokens={tokens} subscribed={state?.subscribed} />
         : view === 5 ? <Referral />
         : view === 0 ? <div className="!max-w-3xl space-y-4">
-          <div className="text-center"><img src={bloc.src} alt="" className="mx-auto size-16" /><p className="display bg-gradient-to-r from-grass-500 to-sky-500 bg-clip-text text-6xl text-transparent">SeedAI</p></div>
+          <div className="text-center"><img src="/seedai-symbol.png" alt="" className="levite mx-auto w-32" /><p className="marque mt-1 text-5xl">Seed<span className="text-grass-400">AI</span></p></div>
           <LiveApply serverId={id} state={state} ensureServer={ensureServer} refresh={refresh} promo={<div className="rounded-2xl bg-zinc-100 p-6">
             <h3 className="text-lg font-semibold">Rechargez et continuez à construire</h3><p className="mt-1 text-sm text-zinc-500">Des packs dès 4,90 €, sans abonnement obligatoire.</p>
-            <button onClick={() => setView(4)} className="mt-4 rounded-xl bg-[#18181b] px-4 py-2 text-sm font-semibold text-[#fff]">Voir les offres</button></div>} />
+            <button onClick={() => setView(4)} className="swosh mt-4 rounded-xl bg-[#18181b] px-4 py-2 text-sm font-semibold text-[#fff]">Voir les offres</button></div>} />
         </div>
         : view === 1 ? <div className="grid gap-4 xl:grid-cols-2">
           {servers.filter((s) => s.name.toLowerCase().includes(query.toLowerCase())).map((s) => entry(s))}
