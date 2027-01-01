@@ -43,10 +43,14 @@ public final class SeedBridge extends JavaPlugin {
     Lobby lobby;
     private boolean lobbyBuild;
     private Systems systems;
+    private Revisions revisions;
+    private boolean dirty = true; // l'état doit être renvoyé au site
+    private int polls;
 
     @Override public void onEnable() {
         voidWorld(); // avant toute lecture de la config : elle contient des positions de ce monde
         saveDefaultConfig();
+        revisions = new Revisions(new File(getDataFolder(), "revisions.yml"));
         hud = new Hud(this);
         games = new Games(this);
         pvp = new Pvp(this);
@@ -79,11 +83,12 @@ public final class SeedBridge extends JavaPlugin {
                 getConfig().set("token", JsonParser.parseString(res.body()).getAsJsonObject().get("token").getAsString());
                 getConfig().set("player", p.getUniqueId().toString());
                 saveConfig();
+                dirty = true;
                 p.sendMessage("Serveur appairé à SeedAI.");
             }));
         } else if (args.length == 1 && args[0].equalsIgnoreCase("undo")) {
             if (busy) sender.sendMessage("Une opération est en cours.");
-            else { busy = true; undo((ok, msg) -> { busy = false; sender.sendMessage(msg); }); }
+            else { busy = true; undo(null, (ok, msg) -> { busy = false; dirty = true; sender.sendMessage(msg); }); }
         } else sender.sendMessage("/seed pair <code> (en jeu) | /seed undo");
         return true;
     }
@@ -91,29 +96,95 @@ public final class SeedBridge extends JavaPlugin {
     private void poll() {
         if (busy || getConfig().getString("token", "").isEmpty()) return;
         busy = true;
-        post("poll", new JsonObject()).whenComplete((res, err) -> main(() -> {
+        JsonObject body = new JsonObject();
+        body.addProperty("protocol", 2);
+        // État envoyé après un changement, puis une fois par minute (grades modifiés à la main)
+        boolean report = dirty || polls++ % 30 == 0;
+        if (report) body.add("state", state());
+        post("poll", body).whenComplete((res, err) -> main(() -> {
             try {
                 if (err != null || res.statusCode() != 200) { busy = false; return; }
+                if (report) dirty = false;
                 JsonElement task = JsonParser.parseString(res.body()).getAsJsonObject().get("task");
                 if (task.isJsonNull()) { busy = false; return; }
                 JsonObject t = task.getAsJsonObject();
+                String taskId = t.get("id").getAsString();
+                String revision = t.has("revisionId") ? t.get("revisionId").getAsString() : taskId;
+                String seen = revisions.status(revision);
+                if (seen != null) { replay(taskId, seen); busy = false; return; }
+                revisions.mark(revision, "started");
                 YamlConfiguration snap = new YamlConfiguration();
+                snap.set("revision", revision);
+                snap.set("parent", revisions.head());
                 File file = new File(getDataFolder(), "snapshots/" + System.currentTimeMillis() + ".yml");
-                step(t.get("id").getAsString(), t.getAsJsonArray("actions"), 0, snap, file);
+                step(taskId, t.getAsJsonArray("actions"), 0, snap, file);
             } catch (Exception e) { getLogger().warning("Poll : " + e.getMessage()); busy = false; }
         }));
+    }
+
+    private static JsonObject ack(String taskId, int index, boolean ok, String msg, boolean done) {
+        JsonObject ack = new JsonObject();
+        ack.addProperty("taskId", taskId);
+        ack.addProperty("index", index);
+        ack.addProperty("ok", ok);
+        ack.addProperty("message", msg.substring(0, Math.min(msg.length(), 200)));
+        ack.addProperty("done", done);
+        return ack;
+    }
+
+    private void send(JsonObject ack) { acks = acks.handle((a, b) -> null).thenCompose(x -> post("ack", ack)); }
+
+    /** Tâche déjà reçue : on répond avec son résultat, sans rien réappliquer. */
+    private void replay(String taskId, String status) {
+        JsonObject ack = ack(taskId, 0, status.equals("ok"), status.equals("started") ? "Interrompue : non rejouée" : "Déjà traitée : non rejouée", true);
+        ack.addProperty("duplicate", true);
+        send(ack);
+    }
+
+    /** Clôt la révision : elle ne devient la dernière que si elle a vraiment changé quelque chose. */
+    private void finish(YamlConfiguration snap, File file, boolean ok) {
+        String id = snap.getString("revision");
+        revisions.mark(id, ok ? "ok" : "failed");
+        if (!file.exists()) return;
+        if (Revisions.unchanged(getConfig(), YamlConfiguration.loadConfiguration(file))) file.delete();
+        else revisions.head(id);
+    }
+
+    /** Ce qui existe en jeu : le site s'en sert pour ne demander que des retouches. */
+    private JsonObject state() {
+        JsonObject s = new JsonObject();
+        s.addProperty("protocol", 2);
+        s.addProperty("revision", revisions.head());
+        for (String key : new String[] {"sidebar", "tab"}) {
+            var section = getConfig().getConfigurationSection("hud." + key);
+            if (section != null) s.add(key, new Gson().toJsonTree(section.getValues(false)));
+        }
+        for (String key : new String[] {"menu", "system"}) {
+            String json = getConfig().getString("hud." + key + ".json");
+            if (json == null) continue;
+            JsonObject o = JsonParser.parseString(json).getAsJsonObject();
+            o.remove("type");
+            s.add(key, o);
+        }
+        if (Bukkit.getPluginManager().isPluginEnabled("LuckPerms")) {
+            JsonObject groups = new JsonObject();
+            LuckPermsProvider.get().getGroupManager().getLoadedGroups()
+                .forEach(g -> groups.addProperty(g.getName(), Objects.toString(g.getCachedData().getMetaData().getPrefix(), "")));
+            s.add("groups", groups);
+        }
+        return s;
     }
 
     private void step(String taskId, JsonArray actions, int i, YamlConfiguration snap, File file) {
         BiConsumer<Boolean, String> done = (ok, msg) -> {
             boolean last = !ok || i == actions.size() - 1;
-            JsonObject ack = new JsonObject();
-            ack.addProperty("taskId", taskId);
-            ack.addProperty("index", i);
-            ack.addProperty("ok", ok);
-            ack.addProperty("message", msg.substring(0, Math.min(msg.length(), 200)));
-            ack.addProperty("done", last);
-            acks = acks.handle((a, b) -> null).thenCompose(x -> post("ack", ack));
+            JsonObject ack = ack(taskId, i, ok, msg, last);
+            if (last) {
+                try { finish(snap, file, ok); ack.add("state", state()); }
+                catch (Exception e) { getLogger().warning("Révision : " + e.getMessage()); }
+                dirty = true;
+            }
+            send(ack);
             if (last) busy = false;
             else main(() -> step(taskId, actions, i + 1, snap, file));
         };
@@ -257,11 +328,8 @@ public final class SeedBridge extends JavaPlugin {
             case "build_custom" -> custom(a, snap, file, done);
             case "set_sidebar", "set_tablist" -> {
                 String key = a.get("type").getAsString().equals("set_sidebar") ? "sidebar" : "tab";
-                if (!snap.contains("hudBackup." + key)) {
-                    var old = getConfig().getConfigurationSection("hud." + key);
-                    snap.set("hudBackup." + key, old == null ? "none" : old.getValues(false));
-                    save(snap, file);
-                }
+                Revisions.backup(getConfig(), snap, key);
+                save(snap, file);
                 for (var field : a.entrySet()) {
                     if (field.getKey().equals("type")) continue;
                     JsonElement v = field.getValue();
@@ -269,14 +337,11 @@ public final class SeedBridge extends JavaPlugin {
                 }
                 saveConfig();
                 hud.refresh();
-                done.accept(true, key.equals("sidebar") ? "Scoreboard affiché" : "TAB mis à jour");
+                done.accept(true, key.equals("sidebar") ? "Scoreboard mis à jour" : "TAB mis à jour");
             }
             case "create_game_menu" -> {
-                if (!snap.contains("hudBackup.menu")) {
-                    var old = getConfig().getConfigurationSection("hud.menu");
-                    snap.set("hudBackup.menu", old == null ? "none" : old.getValues(false));
-                    save(snap, file);
-                }
+                Revisions.backup(getConfig(), snap, "menu");
+                save(snap, file);
                 Location at = owner().getLocation();
                 getConfig().set("hud.menu.json", a.toString());
                 getConfig().set("hud.menu.world", at.getWorld().getName());
@@ -288,11 +353,8 @@ public final class SeedBridge extends JavaPlugin {
                 done.accept(true, "Menu créé : clic droit avec la boussole");
             }
             case "create_system" -> {
-                if (!snap.contains("hudBackup.system")) {
-                    var old = getConfig().getConfigurationSection("hud.system");
-                    snap.set("hudBackup.system", old == null ? "none" : old.getValues(false));
-                    save(snap, file);
-                }
+                Revisions.backup(getConfig(), snap, "system");
+                save(snap, file);
                 Location at = owner().getLocation();
                 getConfig().set("hud.system.json", a.toString());
                 getConfig().set("hud.system.world", at.getWorld().getName());
@@ -303,7 +365,23 @@ public final class SeedBridge extends JavaPlugin {
                 systems.reload();
                 done.accept(true, "Système installé autour de toi");
             }
-            case "undo_last" -> undo(done);
+            case "patch_menu", "patch_system" -> {
+                boolean menu = a.get("type").getAsString().equals("patch_menu");
+                String key = menu ? "menu" : "system", before = getConfig().getString("hud." + key + ".json");
+                check(before != null, menu ? "aucun menu à modifier" : "aucun système à modifier");
+                JsonObject current = JsonParser.parseString(before).getAsJsonObject();
+                String after = (menu ? Revisions.patchMenu(current, a) : Revisions.patchSystem(current, a)).toString();
+                Revisions.backup(getConfig(), snap, key);
+                save(snap, file);
+                // La position (monde, x, y, z) reste celle d'origine
+                getConfig().set("hud." + key + ".json", after);
+                saveConfig();
+                if (!menu) systems.reload();
+                else if (Revisions.restartsGames(before, after)) games.reload();
+                else games.refresh();
+                done.accept(true, menu ? "Menu modifié" : "Système modifié");
+            }
+            case "undo_last" -> undo(a.has("revision") ? a.get("revision").getAsString() : null, done);
             default -> done.accept(false, "Action interdite");
         }
     }
@@ -406,13 +484,19 @@ public final class SeedBridge extends JavaPlugin {
     }
 
     @SuppressWarnings("unchecked")
-    private void undo(BiConsumer<Boolean, String> done) {
+    private void undo(String expected, BiConsumer<Boolean, String> done) {
+        // La révision visée n'est plus la dernière : déjà annulée, on ne remonte pas plus loin
+        if (expected != null && !expected.equals(revisions.head())) { done.accept(true, "Déjà annulée"); return; }
         File[] files = new File(getDataFolder(), "snapshots").listFiles((dir, n) -> n.endsWith(".yml"));
         if (files == null || files.length == 0) { done.accept(false, "Rien à annuler"); return; }
         File file = Arrays.stream(files).max(Comparator.comparing(File::getName)).get();
         try {
             YamlConfiguration snap = YamlConfiguration.loadConfiguration(file);
+            // Tout est vérifié avant de toucher au serveur : pas d'annulation à moitié
+            List<String> blocks = snap.getStringList("blocks");
+            World world = blocks.isEmpty() ? null : Objects.requireNonNull(Bukkit.getWorld(snap.getString("world")), "monde introuvable");
             var rules = snap.getConfigurationSection("rules");
+            if (rules != null) rules.getKeys(false).forEach(n -> Objects.requireNonNull(Bukkit.getWorld(n), "monde introuvable"));
             if (rules != null) for (String worldName : rules.getKeys(false)) {
                 World w = Objects.requireNonNull(Bukkit.getWorld(worldName));
                 rules.getConfigurationSection(worldName).getValues(false).forEach((name, v) -> w.setGameRule(gameRule(name), v));
@@ -421,14 +505,14 @@ public final class SeedBridge extends JavaPlugin {
             snap.getStringList("commands").forEach(SeedBridge::console);
             var backup = snap.getConfigurationSection("hudBackup");
             if (backup != null) {
-                for (String key : backup.getKeys(false)) {
-                    getConfig().set("hud." + key, null);
-                    var old = backup.getConfigurationSection(key);
-                    if (old != null) old.getValues(false).forEach((k, v) -> getConfig().set("hud." + key + "." + k, v));
-                }
+                String menu = getConfig().getString("hud.menu.json");
+                Revisions.restore(getConfig(), backup);
                 saveConfig();
                 hud.refresh();
-                if (backup.contains("menu")) games.reload();
+                if (backup.contains("menu")) {
+                    if (Revisions.restartsGames(menu, getConfig().getString("hud.menu.json"))) games.reload();
+                    else games.refresh();
+                }
                 if (backup.contains("system")) systems.reload();
             }
             if (snap.contains("prevLobby")) { getConfig().set("lobby", snap.getLocation("prevLobby")); saveConfig(); }
@@ -443,12 +527,14 @@ public final class SeedBridge extends JavaPlugin {
                 Objective previous = board.getObjective(snap.getString("previousSidebar", ""));
                 if (previous != null) previous.setDisplaySlot(DisplaySlot.SIDEBAR);
             }
-            List<String> blocks = snap.getStringList("blocks");
-            World world = blocks.isEmpty() ? null : Objects.requireNonNull(Bukkit.getWorld(snap.getString("world")));
             batch(blocks.size(), n -> {
                 String[] p = blocks.get(n).split(";", 4);
                 world.getBlockAt(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2])).setBlockData(Bukkit.createBlockData(p[3]), false);
-            }, () -> { file.delete(); done.accept(true, "Annulation terminée"); }, done);
+            }, () -> {
+                file.delete();
+                revisions.head(snap.getString("parent", ""));
+                done.accept(true, "Annulation terminée");
+            }, done);
         } catch (Exception e) { done.accept(false, "Annulation impossible : " + e.getMessage()); }
     }
 }

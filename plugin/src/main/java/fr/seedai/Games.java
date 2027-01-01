@@ -71,6 +71,11 @@ final class Games implements Listener {
         Bukkit.getOnlinePlayers().forEach(this::give);
     }
 
+    /** Retouche sans effet sur les cartes : la boussole est mise à jour, les parties continuent. */
+    void refresh() {
+        Bukkit.getOnlinePlayers().stream().filter(p -> !runs.containsKey(p.getUniqueId()) && !plugin.pvp.has(p)).forEach(this::give);
+    }
+
     void end() {
         plugin.pvp.end();
         for (UUID id : List.copyOf(runs.keySet())) {
