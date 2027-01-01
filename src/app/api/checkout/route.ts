@@ -4,7 +4,7 @@ import { admin, userFrom } from "@/lib/server";
 import { OFFERS } from "@/lib/tokens";
 
 // Price IDs facultatifs, lus à l'exécution : sans eux, le prix est créé à la volée (le build ne dépend d'aucun)
-const PRICE_ENV = { mini: "STRIPE_PRICE_MINI", pack: "STRIPE_PRICE_PACK", plus: "STRIPE_PRICE_PLUS", sub: "STRIPE_PRICE_SUB" } as const;
+const PRICE_ENV = { mini: "STRIPE_PRICE_MINI", plus: "STRIPE_PRICE_PLUS", pack: "STRIPE_PRICE_PACK", sub: "STRIPE_PRICE_SUB" } as const;
 
 export async function POST(req: Request) {
   const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
       metadata,
       ...(plan === "sub" && { subscription_data: { metadata } }),
       success_url: `${site}/dashboard?paiement=ok`,
-      cancel_url: `${site}/dashboard`,
+      cancel_url: `${site}/#pricing`,
     });
     return NextResponse.json({ url: session.url });
   } catch (e) {

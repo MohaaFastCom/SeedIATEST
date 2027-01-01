@@ -5,15 +5,11 @@ import { supabase } from "@/lib/supabase";
 export function Account() {
   const [label, setLabel] = useState("");
   useEffect(() => {
-    const ref = new URLSearchParams(location.search).get("ref");
-    if (ref) localStorage.setItem("seedai-ref", ref);
     async function load() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return setLabel("");
       const { data: p } = await supabase.from("profiles").select().single();
       if (!p) return;
-      const code = localStorage.getItem("seedai-ref");
-      if (code) supabase.rpc("claim_referral", { p_code: code }).then(({ error }) => { if (!error) localStorage.removeItem("seedai-ref"); });
       if (!p.welcomed) fetch("/api/welcome", { method: "POST", headers: { Authorization: `Bearer ${session.access_token}` } });
       setLabel(`${p.tokens ?? 0} tokens`);
     }

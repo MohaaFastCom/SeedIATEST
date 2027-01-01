@@ -29,6 +29,11 @@ export default function Home() {
   const [preview, setPreview] = useState("Survie médiévale");
 
   useEffect(() => {
+    const ref = new URLSearchParams(location.search).get("ref");
+    if (ref) localStorage.setItem("seedai-ref", ref);
+  }, []);
+
+  useEffect(() => {
     const text = IDEAS["Survie médiévale"];
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setTyped(text);
     let i = 0;

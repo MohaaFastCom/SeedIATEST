@@ -1,42 +1,32 @@
--- Parrainage. À exécuter APRÈS tokens.sql (peut être relancé).
-begin;
-alter table public.profiles add column if not exists stripe_customer text;
-alter table public.profiles add column if not exists referred_by uuid references auth.users on delete set null;
-alter table public.profiles add column if not exists referred_at timestamptz;
-alter table public.token_ledger drop constraint if exists token_ledger_reason_check;
-alter table public.token_ledger add constraint token_ledger_reason_check check (reason in ('signup','migration','usage','refund','pack','sub','parrainage'));
+-- À exécuter après tokens.sql (relançable)
+alter table profiles add column if not exists ref_code text unique default substr(md5(gen_random_uuid()::text),1,8);
+alter table profiles add column if not exists referred_by uuid references auth.users on delete set null;
+alter table profiles add column if not exists referred_at timestamptz;
+alter table token_ledger drop constraint if exists token_ledger_reason_check;
+alter table token_ledger add constraint token_ledger_reason_check check (reason in ('signup','migration','usage','refund','pack','sub','referral'));
 
--- Rattache un compte récent, qui n'a jamais payé, à son parrain
-create or replace function public.claim_referral(p_code text) returns boolean language plpgsql security definer set search_path = public as $$
-declare parrain uuid;
-begin
-  if auth.uid() is null or p_code !~ '^[0-9a-f]{10}$' then return false; end if;
-  select id into parrain from profiles where left(replace(id::text,'-',''),10) = p_code limit 1;
-  if parrain is null or parrain = auth.uid() then return false; end if;
-  if (select created_at from auth.users where id = auth.uid()) < now() - interval '7 days' then return false; end if;
-  if exists (select 1 from token_ledger where user_id = auth.uid() and reason in ('pack','sub')) then return false; end if;
-  update profiles set referred_by = parrain, referred_at = now() where id = auth.uid() and referred_by is null;
-  return found;
-end $$;
-
--- 20 % au parrain à chaque achat du filleul pendant 12 mois
-create or replace function public.pay_referrer() returns trigger language plpgsql security definer set search_path = public as $$
-declare parrain uuid;
-begin
-  select referred_by into parrain from profiles where id = new.user_id and referred_at > now() - interval '12 months';
-  if parrain is not null then perform token_move(parrain, floor(new.delta * 0.2)::int, 'parrainage', 'parrain:' || new.ref); end if;
-  return new;
-end $$;
-drop trigger if exists on_purchase on public.token_ledger;
-create trigger on_purchase after insert on public.token_ledger for each row when (new.reason in ('pack','sub')) execute function public.pay_referrer();
-
-create or replace function public.referral_stats() returns json language sql stable security definer set search_path = public as $$
-  select json_build_object(
-    'friends', (select count(*) from profiles where referred_by = auth.uid()),
-    'paying', (select count(distinct p.id) from profiles p join token_ledger l on l.user_id = p.id and l.reason in ('pack','sub') where p.referred_by = auth.uid()),
-    'earned', (select coalesce(sum(delta),0) from token_ledger where user_id = auth.uid() and reason = 'parrainage'))
+create or replace function claim_referral(p_code text) returns void language sql security definer set search_path=public as $$
+  update profiles p set referred_by=r.id, referred_at=now() from profiles r, auth.users u
+  where p.id=auth.uid() and u.id=p.id and u.created_at>now()-interval '7 days'
+    and r.ref_code=p_code and r.id<>p.id and p.referred_by is null;
 $$;
 
-revoke execute on function public.claim_referral(text), public.referral_stats(), public.pay_referrer() from public, anon;
-grant execute on function public.claim_referral(text), public.referral_stats() to authenticated;
-commit;
+-- 10 % de chaque achat du filleul, pendant 12 mois
+create or replace function referral_bonus() returns trigger language plpgsql security definer set search_path=public as $$
+declare parrain uuid;
+begin
+  select referred_by into parrain from profiles where id=new.user_id and referred_at>now()-interval '12 months';
+  if parrain is not null then perform token_move(parrain, new.delta/10, 'referral', 'referral:'||new.user_id||':'||new.ref); end if;
+  return new;
+end $$;
+drop trigger if exists on_purchase on token_ledger;
+create trigger on_purchase after insert on token_ledger for each row when (new.reason in ('pack','sub')) execute function referral_bonus();
+
+create or replace function referral_stats() returns json language sql security definer set search_path=public as $$
+  select json_build_object('code',(select ref_code from profiles where id=auth.uid()),
+    'signups',(select count(*) from profiles where referred_by=auth.uid()),
+    'paying',(select count(distinct split_part(ref,':',2)) from token_ledger where user_id=auth.uid() and reason='referral'),
+    'earned',(select coalesce(sum(delta),0) from token_ledger where user_id=auth.uid() and reason='referral'));
+$$;
+revoke execute on function claim_referral(text), referral_stats(), referral_bonus() from public, anon;
+grant execute on function claim_referral(text), referral_stats() to authenticated;

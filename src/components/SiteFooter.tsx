@@ -10,10 +10,10 @@ const noise = (x: number, y: number) => {
   const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 };
-const COLS: [string, [string, string][]][] = [
-  ["Produit", [["Essayer en live", "/#creer"], ["Comment ça marche", "/#etapes"], ["Tarifs", "/#pricing"], ["Dashboard", "/dashboard"]]],
-  ["Ressources", [["SeedBridge.jar", "/SeedBridge.jar"], ["FAQ", "/#faq"], ["EULA Minecraft", "https://aka.ms/MinecraftEULA"]]],
-  ["Compte", [["Se connecter", "/connexion"], ["Créer un compte", "/connexion?inscription"], ["Parrainer un ami", "/dashboard"]]],
+const LINKS: [string, [string, string][]][] = [
+  ["Produit", [["Essayer en live", "/#creer"], ["Comment faire", "/#etapes"], ["Aperçu", "/#contenu"], ["Tarifs", "/#pricing"]]],
+  ["Compte", [["Dashboard", "/dashboard"], ["Connexion", "/connexion"], ["SeedBridge.jar", "/SeedBridge.jar"]]],
+  ["Aide", [["FAQ", "/#faq"], ["EULA Minecraft", "https://aka.ms/MinecraftEULA"]]],
 ];
 
 export function SiteFooter() {
@@ -59,18 +59,16 @@ export function SiteFooter() {
   }, []);
   return (
     <footer className="border-t border-white/10">
-      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-10 px-4 pt-16 md:grid-cols-[2fr_1fr_1fr_1fr]">
-        <div className="col-span-2 md:col-span-1">
-          <p className="font-pixel text-4xl">Seed<span className="text-grass-400">AI</span></p>
-          <p className="mt-3 max-w-xs text-sm text-zinc-400">L’IA qui modifie votre serveur Minecraft en direct.</p>
-          <a href="/#creer" className="block-btn mt-5 inline-block px-5 py-3 text-sm">Essayer gratuitement</a>
+      <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-8 px-4 pt-14">
+        <div>
+          <p className="font-pixel text-3xl">Seed<span className="text-grass-400">AI</span></p>
+          <p className="mt-2 max-w-xs text-sm text-zinc-400">L’IA qui modifie votre serveur Minecraft en direct.</p>
         </div>
-        {COLS.map(([title, links]) => <nav key={title} aria-label={title}>
-          <p className="font-pixel text-grass-300">{title}</p>
-          <ul className="mt-3 space-y-2 text-sm text-zinc-400">{links.map(([label, href]) => <li key={label}><a href={href} className="hover:text-white">{label}</a></li>)}</ul>
-        </nav>)}
+        <nav className="flex flex-wrap gap-x-14 gap-y-6 text-sm">
+          {LINKS.map(([title, links]) => <div key={title}><p className="font-pixel mb-3 text-grass-400">{title}</p><ul className="space-y-2 text-zinc-300">{links.map(([label, href]) => <li key={href}><a href={href} className="inline-block transition hover:translate-x-1 hover:text-white">{label}</a></li>)}</ul></div>)}
+        </nav>
+        <p className="w-full text-xs text-zinc-500">SeedAI n'héberge pas de serveurs et n'est pas affilié à Mojang ou Microsoft.</p>
       </div>
-      <p className="mx-auto mt-12 flex max-w-6xl flex-wrap justify-between gap-2 border-t border-white/10 px-4 pt-5 text-xs text-zinc-500"><span>© {new Date().getFullYear()} SeedAI</span><span>SeedAI n’héberge pas de serveurs et n’est pas affilié à Mojang ou Microsoft.</span></p>
       <canvas ref={ref} aria-hidden className="block h-80 w-full [image-rendering:pixelated]" />
     </footer>
   );
