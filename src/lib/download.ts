@@ -4,7 +4,7 @@ const REPO = "https://github.com/MohaaFastCom/SeedIATEST";
 export const PLUGIN = {
   version: "v1.1.0",
   url: `${REPO}/releases/download/v1.1.0/SeedBridge.jar`,
-  sha256: "6c2be7831501f391ad01d4b72dd78af2de4fd9a4eb2fc2b9293f791aaf3af727",
+  sha256: "cf64a7508e001dfa37b3426f36a8253930ce4105d24f71017ae1f72a1590ae86",
   release: `${REPO}/releases/tag/v1.1.0`,
   build: `${REPO}/actions/workflows/build-plugin.yml`,
 };
