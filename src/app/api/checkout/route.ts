@@ -4,14 +4,14 @@ import { admin, userFrom } from "@/lib/server";
 import { OFFERS } from "@/lib/tokens";
 
 // Price IDs facultatifs, lus à l'exécution : sans eux, le prix est créé à la volée (le build ne dépend d'aucun)
-const PRICE_ENV = { pack: "STRIPE_PRICE_PACK", sub: "STRIPE_PRICE_SUB" } as const;
+const PRICE_ENV = { mini: "STRIPE_PRICE_MINI", pack: "STRIPE_PRICE_PACK", plus: "STRIPE_PRICE_PLUS", sub: "STRIPE_PRICE_SUB" } as const;
 
 export async function POST(req: Request) {
   const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
   const user = await userFrom(req);
   if (!user?.email_confirmed_at) return fail("Connectez-vous avec un email vérifié.", 401);
   const { plan }: { plan?: unknown } = (await req.json().catch(() => null)) ?? {};
-  if (plan !== "pack" && plan !== "sub") return fail("Offre inconnue.", 400);
+  if (plan !== "mini" && plan !== "pack" && plan !== "plus" && plan !== "sub") return fail("Offre inconnue.", 400);
   const key = process.env.STRIPE_SECRET_KEY, site = process.env.SITE_URL?.replace(/\/$/, "");
   if (!key || !site) return fail("Le paiement n'est pas encore configuré.", 503);
   try {
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
       metadata,
       ...(plan === "sub" && { subscription_data: { metadata } }),
       success_url: `${site}/dashboard?paiement=ok`,
-      cancel_url: `${site}/#pricing`,
+      cancel_url: `${site}/dashboard`,
     });
     return NextResponse.json({ url: session.url });
   } catch (e) {

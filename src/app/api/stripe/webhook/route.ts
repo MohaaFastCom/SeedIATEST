@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { admin, grantTokens } from "@/lib/server";
+import type { OfferId } from "@/lib/tokens";
 
 // Seul endroit qui crédite un achat. Une erreur renvoie 500 : Stripe réessaie.
 export async function POST(req: Request) {
@@ -15,8 +16,8 @@ export async function POST(req: Request) {
 
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const s = event.data.object;
-    if (s.mode === "payment" && s.payment_status === "paid" && s.metadata?.plan === "pack")
-      await grantTokens(s.metadata.uid, s.customer_details?.email ?? s.customer_email, "pack", s.id);
+    if (s.mode === "payment" && s.payment_status === "paid" && ["mini", "pack", "plus"].includes(s.metadata?.plan ?? ""))
+      await grantTokens(s.metadata!.uid, s.customer_details?.email ?? s.customer_email, s.metadata!.plan as OfferId, s.id);
   }
   // Premier mois et chaque renouvellement (pas les factures de prorata)
   if (event.type === "invoice.paid") {

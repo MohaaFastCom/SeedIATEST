@@ -26,7 +26,7 @@ export const welcomeEmail = (to: string) => send(to, "Bienvenue sur SeedAI", `<p
 /** Webhook Stripe uniquement (signature vérifiée). La ref Stripe garantit un seul crédit par paiement. */
 export async function grantTokens(uid: string, email: string | null, offer: OfferId, paymentId: string) {
   const { tokens } = OFFERS[offer];
-  const { data, error } = await admin().rpc("token_move", { p_uid: uid, p_delta: tokens, p_reason: offer, p_ref: `stripe:${paymentId}` });
+  const { data, error } = await admin().rpc("token_move", { p_uid: uid, p_delta: tokens, p_reason: offer === "sub" ? "sub" : "pack", p_ref: `stripe:${paymentId}` });
   if (error) throw error;
   if (data && email) await send(email, "Vos tokens SeedAI sont disponibles", `<p>Merci. ${tokens} tokens ont été ajoutés à votre compte.</p>${link}`);
 }
