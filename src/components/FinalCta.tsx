@@ -1,3 +1,5 @@
+import { PLUGIN } from "@/lib/download";
+import { PluginTrust } from "@/components/PluginTrust";
 function Block({ className }: { className: string }) {
   return (
     <svg aria-hidden viewBox="0 0 32 36" className={`absolute ${className}`}>
@@ -20,7 +22,8 @@ export function FinalCta() {
         Tout est <span className="font-pixel tracking-normal">prêt.</span><br />Branchez votre serveur.
       </h2>
       <p className="relative mt-6 text-zinc-400">SeedBridge.jar dans plugins/, /seed pair en jeu, et l’IA agit en direct.</p>
-      <a href="/SeedBridge.jar" download className="relative mt-8 inline-block rounded-xl bg-grass-500 px-6 py-3.5 font-semibold text-black shadow-[0_4px_0_var(--color-grass-800)] hover:bg-grass-400 active:translate-y-1 active:shadow-none">Télécharger SeedBridge.jar</a>
+      <a href={PLUGIN.url} download className="relative mt-8 inline-block rounded-xl bg-grass-500 px-6 py-3.5 font-semibold text-black shadow-[0_4px_0_var(--color-grass-800)] hover:bg-grass-400 active:translate-y-1 active:shadow-none">Télécharger SeedBridge.jar</a>
+      <PluginTrust className="relative mx-auto mt-5 max-w-xl text-zinc-400" />
     </section>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { PLUGIN } from "@/lib/download";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { label, type Action } from "@/lib/live/contract";
@@ -100,7 +101,7 @@ export function LiveApply({ promo, serverId, state, ensureServer, refresh }: Pro
     {state && !state.paired && <div className="space-y-3 rounded-2xl bg-white/[.04] p-5">
       <p className="font-semibold">Connectez votre serveur</p>
       <ol className="list-decimal pl-5 text-sm text-zinc-300">
-        <li><a href="/SeedBridge.jar" download className="underline">Téléchargez SeedBridge.jar</a>, glissez-le dans <code>plugins/</code> et redémarrez.</li>
+        <li><a href={PLUGIN.url} download className="underline">Téléchargez SeedBridge.jar</a>, glissez-le dans <code>plugins/</code> et redémarrez.</li>
         <li>Générez un code.</li><li>En jeu, avec un compte OP, tapez la commande affichée.</li>
       </ol>
       <button className="rounded-xl bg-grass-400 font-bold text-black hover:bg-grass-300 disabled:opacity-40 px-4 py-2 text-sm" disabled={busy} onClick={pair}>Générer un code</button>

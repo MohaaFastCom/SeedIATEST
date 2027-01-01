@@ -5,7 +5,7 @@ import { admin, userFrom } from "@/lib/server";
 import { planSchema, explain, BLOCKS, MATERIALS } from "@/lib/live/contract";
 import { expand } from "@/lib/live/templates";
 import { knowledge } from "@/lib/live/knowledge";
-import { describe, enforce, isEdit, scope, type State } from "@/lib/live/patch";
+import { describe, enforce, isEdit, knowsRules, scope, type State } from "@/lib/live/patch";
 import { TOKEN_COST } from "@/lib/tokens";
 
 export const maxDuration = 60;
@@ -45,7 +45,7 @@ ACTIONS
 - Lobby, spawn, hub, arène, maison, château : build_template (size 41 si grand, 33 sinon, 13 pour une maison ; palette [] et center, roof, floor auto sauf demande ; extra pour un décor original). Autre construction : build_custom, symétrique, 4 blocs au moins. Une seule construction par plan, 50000 blocs au plus.
 - Mini-jeux : create_game_menu (parkour, tntrun, spleef, skywars, bedwars, duel pour tout combat), rules de 4 à 6 lignes. Les cartes sont générées par le plugin. size = nombre de sauts ou largeur.
 - Boutiques, PNJ, kits, récompenses, pièces, objets, commandes : create_system (trigger npc, item, join ou command ; name sans / pour une commande ; icon et give = noms Minecraft ; effect = speed, jump_boost, strength, regeneration ; amount = quantité, secondes ou pièces ; cooldown en secondes ; effet spawn = retour au lobby).
-- Déjà automatique : /hub, /lobby, /spawn et le scoreboard de partie avec équipes.
+- Règles de partie : uniquement mort -> spectateur + décompte -> réapparition, avec game_rule {mode bedwars ou duel, respawnSeconds} (0 = immédiat). Si le jeu existe déjà, n'émets que game_rule ; sinon ajoute aussi le jeu. En BedWars, un lit détruit élimine toujours. Toute autre règle de partie n'est pas exécutable.\n- Déjà automatique : /hub, /lobby, /spawn et le scoreboard de partie avec équipes.
 - Interfaces : set_sidebar et set_tablist, codes &, symboles, lignes vides. Variables : %player% %online% %max% %ping% %kills% %deaths% %rank% %prefix% (préfixe du grade) %date% %coins%.
 - Grades, même existants : configure_luckperms_group.
 
@@ -96,7 +96,11 @@ async function llm(prompt: string, style: string, images: string[], state: State
       if (out.success) {
         // Quoi que l'IA renvoie, seul ce qui est demandé atteint le serveur
         const actions = enforce(out.data.actions, prompt, state), allowed = scope(prompt);
-        if (actions.length || !out.data.actions.length) return { ...out.data, actions };
+        // Règle écartée faute de plugin à jour : on le dit, sans annoncer qu'elle est faite
+        const outdated = !knowsRules(state) && out.data.actions.some((a) => a.type === "game_rule");
+        const update = "Les règles de mini-jeu demandent un SeedBridge.jar plus récent : mettez le plugin à jour.";
+        if (outdated && !actions.length) return { actions, summary: update };
+        if (actions.length || !out.data.actions.length) return { ...out.data, actions, summary: outdated ? `${update} Le reste : ${out.data.summary}`.slice(0, 900) : out.data.summary };
         if (!attempt) problem = `Actions hors de la demande. Types autorisés : ${[...(allowed ?? [])].join(", ") || "aucun"}`;
         else return { actions, summary: allowed?.size === 0 ? out.data.summary : `Aucune modification sûre trouvée : nomme l'élément à changer (scoreboard, TAB, grade, menu ou boutique)${state ? "." : " et mets à jour SeedBridge.jar."}` };
       } else problem = explain(out.error);

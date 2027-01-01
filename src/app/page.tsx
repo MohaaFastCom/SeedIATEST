@@ -1,4 +1,5 @@
 "use client";
+import { PLUGIN } from "@/lib/download";
 import { Hosts } from "@/components/Hosts";
 import { HeroScene } from "@/components/HeroScene";
 import { useEffect, useState } from "react";
@@ -73,7 +74,7 @@ export default function Home() {
               <textarea aria-label="Votre demande" maxLength={500} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={typed} className="min-h-24 w-full resize-none bg-transparent p-2 outline-none placeholder:text-zinc-400" />
               <div className="flex flex-wrap items-center gap-3">
                 <p className="mr-auto px-2 text-xs text-zinc-500">{FREE_TOKENS} tokens offerts. Undo gratuit.</p>
-                <a href="/SeedBridge.jar" download className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold hover:border-zinc-400">SeedBridge.jar gratuit</a>
+                <a href={PLUGIN.url} download className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold hover:border-zinc-400">SeedBridge.jar gratuit</a>
                 <button onClick={start} className="block-btn px-5 py-2.5 text-sm">Essayer en live</button>
               </div>
             </div>

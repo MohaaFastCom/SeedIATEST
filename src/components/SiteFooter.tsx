@@ -1,4 +1,5 @@
 "use client";
+import { PLUGIN } from "@/lib/download";
 import { useEffect, useRef } from "react";
 
 // Version allégée de « Ridgeline Dither Footer » : montagnes en pixels verts.
@@ -12,7 +13,7 @@ const noise = (x: number, y: number) => {
 };
 const LINKS: [string, [string, string][]][] = [
   ["Produit", [["Essayer en live", "/#creer"], ["Comment faire", "/#etapes"], ["Aperçu", "/#contenu"], ["Tarifs", "/#pricing"]]],
-  ["Compte", [["Dashboard", "/dashboard"], ["Connexion", "/connexion"], ["SeedBridge.jar", "/SeedBridge.jar"]]],
+  ["Compte", [["Dashboard", "/dashboard"], ["Connexion", "/connexion"], ["SeedBridge.jar", PLUGIN.url]]],
   ["Aide", [["FAQ", "/#faq"], ["EULA Minecraft", "https://aka.ms/MinecraftEULA"]]],
 ];
 

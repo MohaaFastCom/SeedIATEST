@@ -8,6 +8,7 @@ export type State = {
   tab?: object;
   menu?: { games: { mode: string; name: string }[] };
   system?: object;
+  matchRules?: Record<string, number>;
   groups?: Record<string, string>;
 };
 
@@ -36,6 +37,17 @@ function subject(prompt: string) {
   return EDIT.test(text) ? text.replace(/\s(en|par)\s.*?(?=\s(dans|sur|et|du|de|des|au)\s|[,.;:!?]|$)/g, " ") : text;
 }
 
+const RESPAWN = /respawn|reapparai|reapparition|spectat|decompte|compte a rebours/;
+const DEATH = /\b(mort|morts|meurt|meurent|meurs|mourir)\b/;
+const PVP_MODE = /bed ?wars|\bduels?\b/;
+function asksRule(prompt: string) {
+  // subject() coupe « en spectateur » : on ne s'y limite que pour un renommage
+  const text = /renomm|rebaptis|\b(nom|titre)\b/.test(plain(prompt)) ? subject(prompt) : plain(prompt).replace(/["«“][^"»”]*["»”]/g, " ");
+  return RESPAWN.test(text) || (DEATH.test(text) && PVP_MODE.test(text));
+}
+/** Les plugins avant le protocole 3 ne connaissent pas game_rule. */
+export const knowsRules = (state: State | null) => (state?.protocol ?? 0) >= 3;
+
 export const isEdit = (prompt: string) => EDIT.test(subject(prompt));
 
 /** Types d'actions que la demande autorise ; null = création libre ; vide = rien d'exécutable (plugin externe). */
@@ -43,6 +55,7 @@ export function scope(prompt: string): Set<Action["type"]> | null {
   const text = subject(prompt), edit = EDIT.test(text), external = EXTERNAL.test(text);
   const types = TARGETS.filter(([re]) => re.test(text)).flatMap(([, t]) => t);
   if (BUILD_VERB.test(text) || (!external && (types.length ? NEW_BUILD : BUILD).test(text))) types.push(...BUILDS);
+  if (asksRule(prompt)) types.push("game_rule");
   if (external) return new Set(types);
   if (!edit && BROAD.test(text)) return null;
   return types.length ? new Set(types) : null;
@@ -55,9 +68,14 @@ export function enforce(actions: Action[], prompt: string, state: State | null):
   const allowed = scope(prompt), text = subject(prompt), edit = EDIT.test(text);
   const renameOnly = /renomm|rebaptis|(chang|modifi)\w* (la couleur du |le |son )?(nom|titre)/.test(text) && !/ligne|contenu|ajout|enlev|retir|supprim|\bet\b/.test(text);
   const startOver = /refai|recree|a zero|reinitialis|(remplace|change)[rz]? (tout|toute|le menu|la boutique|le systeme)/.test(text);
+  // Règle sur un jeu déjà présent : le menu reste intact
+  const ruleOnly = !/\b(cree[rz]?|ajout\w*|nouveau|nouvel|menu|boussole|renomm\w*|taille|agrandi\w*|carte|bloc|description)\b/.test(text)
+    && actions.some((r) => r.type === "game_rule" && state?.menu?.games.some((g) => g.mode === r.mode));
   return actions.flatMap((a): Action[] => {
     if (a.type === "undo_last") return [state?.revision ? { type: a.type, revision: state.revision } : { type: a.type }];
     if (allowed && !allowed.has(a.type)) return [];
+    if (a.type === "game_rule" && !knowsRules(state)) return [];
+    if (ruleOnly && (a.type === "patch_menu" || a.type === "create_game_menu")) return [];
     // Sans état, le plugin est ancien : il ne connaît pas les retouches
     if ((a.type === "patch_menu" || a.type === "patch_system") && !state) return [];
     if (a.type === "set_sidebar" && renameOnly && a.title !== undefined && state?.sidebar?.lines) return [{ type: a.type, title: a.title }];

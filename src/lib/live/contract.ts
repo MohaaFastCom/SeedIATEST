@@ -25,6 +25,8 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.enum(["patch_menu"]), title: z.string().min(1).max(32).optional(), itemName: z.string().min(1).max(32).optional(), rules: z.array(z.string().max(60)).max(8).optional(), add: z.array(game).max(7).optional(), update: z.array(z.strictObject({ target: z.string().min(1).max(48), name: game.shape.name.optional(), description: game.shape.description.optional(), block: game.shape.block.optional(), size: game.shape.size.optional() })).max(7).optional(), remove: names }),
   z.strictObject({ type: z.enum(["patch_system"]), coinsPerKill: z.int().min(0).max(1000).optional(), coinsPerMob: z.int().min(0).max(100).optional(), upsert: z.array(element).max(8).optional(), remove: names }),
   z.strictObject({ type: z.enum(["create_system"]), name: z.string().max(48), coinsPerKill: z.int().min(0).max(1000), coinsPerMob: z.int().min(0).max(100), elements: z.array(element).min(1).max(8) }),
+  // Mort -> spectateur + décompte -> réapparition ; 0 = immédiat
+  z.strictObject({ type: z.enum(["game_rule"]), mode: z.enum(["bedwars", "duel"]), respawnSeconds: z.int().min(0).max(30) }),
   z.strictObject({ type: z.enum(["undo_last"]), revision: z.string().max(64).optional() }),
 ]).superRefine((a, ctx) => {
   if (a.type === "set_gamerule" && (typeof a.value === "number") !== (a.rule === "randomTickSpeed"))
@@ -42,6 +44,7 @@ export const label = (a: Action) =>
   : a.type === "set_gamerule" ? `Gamerule ${a.rule} = ${a.value}`
   : a.type === "configure_luckperms_group" ? `Grade ${a.group}`
   : a.type === "build_custom" ? `Construire ${a.name}`
+  : a.type === "game_rule" ? `Réapparition ${a.mode} : ${a.respawnSeconds ? `spectateur ${a.respawnSeconds} s` : "immédiate"}`
   : a.type === "set_sidebar" ? (a.title ? `Scoreboard « ${a.title} »` : "Lignes du scoreboard")
   : a.type === "set_tablist" ? "TAB"
   : a.type === "patch_menu" ? "Retouche du menu"

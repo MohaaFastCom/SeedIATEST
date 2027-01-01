@@ -1,5 +1,6 @@
 "use client";
 // Île en blocs construite au scroll (canvas, textures générées, aucune image externe).
+import { PLUGIN } from "@/lib/download";
 import { useEffect, useRef, useState } from "react";
 import { useMotionValueEvent, useReducedMotion, useScroll } from "framer-motion";
 
@@ -132,7 +133,7 @@ export function IleVivante() {
             ))}
           </nav>
           <div className="mt-3 flex justify-center gap-3 text-sm">
-            <a href="/SeedBridge.jar" download className="block-btn block-btn-clair px-4 py-2.5">SeedBridge.jar gratuit</a>
+            <a href={PLUGIN.url} download className="block-btn block-btn-clair px-4 py-2.5">SeedBridge.jar gratuit</a>
             <a href="/connexion?inscription" className="block-btn px-4 py-2.5">Créer mon compte</a>
           </div>
         </div>

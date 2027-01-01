@@ -1,4 +1,6 @@
 "use client";
+import { PLUGIN } from "@/lib/download";
+import { PluginTrust } from "@/components/PluginTrust";
 import { Billing, Referral } from "./Billing";
 import { Sidebar } from "./Shell";
 import { startCheckout } from "@/lib/checkout";
@@ -135,9 +137,10 @@ export function Dashboard() {
           <h1 className="mr-auto text-2xl font-semibold tracking-tight">{NAV[view][0]}</h1>
           {user && <span className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold"><span aria-hidden className="text-grass-400">◆ </span>{tokens ?? "…"} tokens</span>}
           {server && <select aria-label="Serveur" className={`${field} !w-auto`} value={id} onChange={(e) => { setId(e.target.value); localStorage.setItem("seedai-server", e.target.value); }}>{servers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
-          <a href="/SeedBridge.jar" download className={dark}>↓ SeedBridge.jar</a>
+          <a href={PLUGIN.url} download className={dark}>↓ SeedBridge.jar</a>
           {user && <button onClick={newServer} className="rounded-xl bg-grass-400 px-4 py-2 text-sm font-bold text-black hover:bg-grass-300">+ Nouveau serveur</button>}
         </header>
+        <PluginTrust className="text-zinc-500" />
         {note && <p role="status" className="rounded-lg border border-amber-400/30 bg-amber-50 text-[#92400e] p-3 text-sm">{note}</p>}
 
         {!user ? <p className={card}><a href="/connexion" className="underline">Connectez-vous pour piloter votre serveur.</a></p>

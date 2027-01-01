@@ -1,4 +1,5 @@
 "use client";
+import { PLUGIN } from "@/lib/download";
 // Aperçu 100 % côté client : aucun appel API, aucun token consommé.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -102,7 +103,7 @@ export function DemoLive() {
         <h3 id="demo-titre" className="display text-4xl">Impressionnant, non ?</h3>
         <p className="mt-3 text-zinc-600">Créez votre compte gratuitement pour tester sur votre vrai serveur Minecraft avec {FREE_TOKENS} tokens offerts.</p>
         <button onClick={inscription} className="mt-6 w-full rounded-xl bg-emerald-500 px-4 py-3 font-bold text-zinc-950 hover:bg-emerald-400">Créer mon compte (+{FREE_TOKENS} tokens)</button>
-        <a href="/SeedBridge.jar" download className="mt-2 block rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold hover:border-zinc-400">Télécharger SeedBridge.jar</a>
+        <a href={PLUGIN.url} download className="mt-2 block rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold hover:border-zinc-400">Télécharger SeedBridge.jar</a>
         <p className="mt-4 text-xs text-zinc-500">Aucun engagement • Undo gratuit en 1 clic</p>
       </dialog>
     </section>
