@@ -1,10 +1,10 @@
 "use client";
-import { Billing, Referral, GettingStarted } from "./Billing";
+import { Billing, Referral } from "./Billing";
+import { Sidebar } from "./Shell";
 import { startCheckout } from "@/lib/checkout";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import bloc from "@/assets/bloc.webp";
 import { supabase } from "@/lib/supabase";
-import { TOKEN_COST } from "@/lib/tokens";
 import { api, LiveApply, STATUS, type LiveState, type Task } from "./LiveApply";
 
 type Server = { id: string; name: string };
@@ -47,7 +47,7 @@ export function Dashboard() {
       if (!session) return setServers([]);
       setUser(session.user.email ?? "");
       const ref = localStorage.getItem("seedai-ref");
-      if (ref) supabase.rpc("claim_referral", { p_code: ref }).then(({ error }) => { if (!error) localStorage.removeItem("seedai-ref"); });
+      if (ref) supabase.rpc("seed_claim_referral", { p_code: ref }).then(({ error }) => { if (!error) localStorage.removeItem("seedai-ref"); });
       try { setIps(JSON.parse(localStorage.getItem("seedai-ips") ?? "{}")); } catch {}
       if (new URLSearchParams(location.search).has("paiement")) setNote("Paiement reçu. Vos tokens apparaissent dès la confirmation de Stripe.");
       const { data, error } = await supabase.from("servers").select("id,name").order("created_at", { ascending: false });
@@ -127,20 +127,10 @@ export function Dashboard() {
   if (!servers) return <p className="p-10 text-center">Chargement…</p>;
 
   return (
-    <div className="grid min-h-screen content-start bg-[#0a0d0b] bg-[radial-gradient(70%_45%_at_65%_0%,rgb(98_201_42/.13),transparent)] text-zinc-100 lg:grid-cols-[16rem_1fr] lg:content-stretch">
-      <aside className="m-3 flex flex-col gap-1 rounded-3xl border border-white/[.07] bg-white/[.03] p-4 text-sm text-zinc-400 lg:sticky lg:top-3 lg:mr-0 lg:h-[calc(100vh-1.5rem)]">
-        <a href="/" className="mb-3 flex items-center gap-2 font-pixel text-2xl text-white"><img src={bloc.src} alt="" className="size-8" />Seed<span className="-ml-2 text-grass-400">AI</span></a>
-        <input className="mb-3 rounded-lg border border-white/10 bg-white/5 px-3 py-2" placeholder="Chercher un serveur" aria-label="Chercher un serveur" value={query} onChange={(e) => { setQuery(e.target.value); setView(1); }} />
-        {NAV.map(([label, d], i) => <button key={label} onClick={() => setView(i)} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium ${view === i ? "bg-white text-black" : "hover:bg-white/5 hover:text-white"} `}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d={d} /></svg>{label}</button>)}
-        <GettingStarted done={[!!server, status === "Connecté", !!state?.tasks?.length]} go={setView} />
-        <div className="mt-2 rounded-xl border border-white/10 bg-white/5 p-3">
-          <p className="truncate text-xs text-zinc-400">{user}</p><p className="my-1 font-semibold text-white"><span className="display text-3xl">{tokens ?? "…"}</span> tokens</p>
-          {state?.subscribed && <button type="button" className="mb-2 text-xs text-zinc-300 underline" onClick={() => startCheckout("sub").then((m) => m && setNote(m))}>Gérer mon abonnement</button>}
-          <button type="button" onClick={() => setView(4)} className="block w-full rounded-full bg-white py-2 text-center font-semibold text-black">Voir les offres</button>
-        </div>
-      </aside>
+    <div className="clair grid min-h-screen content-start lg:grid-cols-[5.5rem_15rem_1fr] lg:content-stretch">
+      <Sidebar view={view} setView={setView} tokens={tokens} user={user} servers={servers} id={id} select={select} done={[!!server, status === "Connecté", !!state?.tasks?.length]} />
 
-      <main className="min-w-0 space-y-5 p-4 md:p-6">
+      <main className="dash m-2 min-w-0 space-y-5 rounded-2xl border border-zinc-200 p-4 md:p-6 [&>*:not(header)]:mx-auto [&>*:not(header)]:max-w-5xl">
         <header className="flex flex-wrap items-center gap-2">
           <h1 className="mr-auto text-2xl font-semibold tracking-tight">{NAV[view][0]}</h1>
           {user && <span className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold"><span aria-hidden className="text-grass-400">◆ </span>{tokens ?? "…"} tokens</span>}
@@ -148,22 +138,16 @@ export function Dashboard() {
           <a href="/SeedBridge.jar" download className={dark}>↓ SeedBridge.jar</a>
           {user && <button onClick={newServer} className="rounded-xl bg-grass-400 px-4 py-2 text-sm font-bold text-black hover:bg-grass-300">+ Nouveau serveur</button>}
         </header>
-        {note && <p role="status" className="rounded-lg border border-amber-400/30 bg-amber-400/10 text-amber-200 p-3 text-sm">{note}</p>}
+        {note && <p role="status" className="rounded-lg border border-amber-400/30 bg-amber-50 text-[#92400e] p-3 text-sm">{note}</p>}
 
         {!user ? <p className={card}><a href="/connexion" className="underline">Connectez-vous pour piloter votre serveur.</a></p>
         : view === 4 ? <Billing tokens={tokens} subscribed={state?.subscribed} />
         : view === 5 ? <Referral />
-        : view === 0 ? <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">{[["Tokens", tokens ?? "—", "Solde disponible"], ["Demandes possibles", tokens === undefined ? "—" : Math.floor(tokens / TOKEN_COST), `${TOKEN_COST} tokens par demande`], ["Joueurs en ligne", players[id]?.online ?? "—", ips[id] || "Adresse à ajouter dans Réglages"], ["SeedBridge", status, server?.name ?? "Aucun serveur"]].map(([label, value, hint], n) => <div key={label} className={`${card} min-w-0 ${n === 0 ? "bg-[radial-gradient(120%_100%_at_50%_-20%,rgb(98_201_42/.35),transparent)]" : ""}`}><p className="text-sm text-zinc-400">{label}</p><p className="mt-4 truncate text-3xl font-semibold tracking-tight">{value}</p><p className="mt-1 truncate text-xs text-zinc-500">{hint}</p></div>)}</div>
-          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <div className={`${card} clair`}><LiveApply serverId={id} state={state} ensureServer={ensureServer} refresh={refresh} /></div>
-            {server && <div className="min-w-0 space-y-4">
-              <Week tasks={state?.tasks ?? []} />
-              <section className={card}><h2 className="mb-2 font-semibold">Dernières demandes</h2><History tasks={state?.tasks.slice(0, 5) ?? []} /></section>
-              <section className={card}><h2 className="mb-2 font-semibold">En jeu</h2><dl className="text-sm">{[["/seed pair CODE", "Appairer le serveur"], ["/seed undo", "Annuler la dernière opération"]].map(([cmd, text]) => <div key={cmd} className="rounded-xl px-3 py-2 odd:bg-white/5"><dt className="font-pixel text-grass-300">{cmd}</dt><dd className="text-zinc-400">{text}</dd></div>)}</dl>
-                <p className="mt-2 text-xs text-zinc-500">Pour construire ou changer une règle, restez connecté avec le compte qui a fait l’appairage.</p></section>
-            </div>}
-          </div>
+        : view === 0 ? <div className="!max-w-3xl space-y-4">
+          <div className="text-center"><img src={bloc.src} alt="" className="mx-auto size-16" /><p className="display bg-gradient-to-r from-grass-500 to-sky-500 bg-clip-text text-6xl text-transparent">SeedAI</p></div>
+          <LiveApply serverId={id} state={state} ensureServer={ensureServer} refresh={refresh} promo={<div className="rounded-2xl bg-zinc-100 p-6">
+            <h3 className="text-lg font-semibold">Rechargez et continuez à construire</h3><p className="mt-1 text-sm text-zinc-500">Des packs dès 4,90 €, sans abonnement obligatoire.</p>
+            <button onClick={() => setView(4)} className="mt-4 rounded-xl bg-[#18181b] px-4 py-2 text-sm font-semibold text-[#fff]">Voir les offres</button></div>} />
         </div>
         : view === 1 ? <div className="grid gap-4 xl:grid-cols-2">
           {servers.filter((s) => s.name.toLowerCase().includes(query.toLowerCase())).map((s) => entry(s))}
@@ -173,7 +157,11 @@ export function Dashboard() {
             <button className={dark}>Créer</button>
           </form>
         </div>
-        : view === 2 ? <section className={`${card} min-w-0 break-words`}><h2 className="mb-2 font-semibold">{server ? server.name : "Historique"}</h2><History tasks={state?.tasks ?? []} /></section>
+        : view === 2 ? <>
+          <Week tasks={state?.tasks ?? []} />
+          <section className={`${card} min-w-0 break-words`}><h2 className="mb-2 font-semibold">{server ? server.name : "Historique"}</h2><History tasks={state?.tasks ?? []} /></section>
+          <p className={`${card} text-sm text-zinc-500`}>En jeu : <b>/seed pair CODE</b> appaire le serveur, <b>/seed undo</b> annule la dernière opération.</p>
+        </>
         : <div className="grid max-w-4xl gap-4 md:grid-cols-2">
           {server && <form key={"name" + id} className={`${card} space-y-3`} onSubmit={(e) => submitServer(e, id)}><h2 className="font-semibold">Nom du serveur</h2>
             <input name="name" required maxLength={40} className={field} defaultValue={server.name} /><button className={dark}>Renommer</button></form>}

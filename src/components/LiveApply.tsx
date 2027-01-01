@@ -39,7 +39,7 @@ export async function api(path: string, body?: object) {
 
 type Props = { serverId: string; state: LiveState | null; ensureServer: () => Promise<string>; refresh: () => void };
 
-export function LiveApply({ serverId, state, ensureServer, refresh }: Props) {
+export function LiveApply({ promo, serverId, state, ensureServer, refresh }: Props & { promo?: import("react").ReactNode }) {
   const [prompt, setPrompt] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -76,6 +76,7 @@ export function LiveApply({ serverId, state, ensureServer, refresh }: Props) {
       {state?.paired && <button className="text-zinc-500 hover:text-white" disabled={busy} onClick={pair}>Nouveau code</button>}
       <button className="text-zinc-500 hover:text-white" onClick={() => setReplay(true)}>Ad Replay</button>
     </div>
+    <div className="-mb-4 flex gap-1 pl-5">{Object.keys(IDEAS).map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`rounded-t-2xl px-4 py-2 text-sm font-medium ${tab === t ? "bg-[#dcf2d3]" : "bg-zinc-100 text-zinc-500"}`}>{t}</button>)}</div>
     <div className="halo-box" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add(e.dataTransfer.files); }}>
       <div className="rounded-[22px] bg-[#121613] p-3">
         <textarea className="w-full resize-none bg-transparent p-2 outline-none" rows={3} maxLength={500} value={prompt} onChange={(e) => setPrompt(e.target.value)} onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); add(e.clipboardData.files); } }} placeholder="Que voulez-vous changer ? Vous pouvez coller une capture d’écran." aria-label="Demande à l’IA" />
@@ -92,8 +93,8 @@ export function LiveApply({ serverId, state, ensureServer, refresh }: Props) {
         </div>
       </div>
     </div>
-    <div className="flex gap-1">{Object.keys(IDEAS).map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`rounded-xl px-3 py-1.5 text-sm ${tab === t ? "bg-white text-black" : "text-zinc-500 hover:bg-white/5"}`}>{t}</button>)}</div>
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-2">{IDEAS[tab].map(([name, text]) => <button key={name} onClick={() => setPrompt(text)} className="rounded-2xl border border-white/10 bg-white/[.03] p-3 text-left hover:border-grass-500"><span className="block text-sm font-semibold">{name}</span><span className="line-clamp-2 text-xs text-zinc-500">{text}</span></button>)}</div>
+    {promo}
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-4">{IDEAS[tab].map(([name, text]) => <button key={name} onClick={() => setPrompt(text)} className="rounded-2xl border border-white/10 bg-white/[.03] p-3 text-left hover:border-grass-500"><span className="block text-sm font-semibold">{name}</span><span className="line-clamp-2 text-xs text-zinc-500">{text}</span></button>)}</div>
     {broke && <p className="text-sm text-amber-300">Solde insuffisant. <a href="/#pricing" className="underline">Voir les offres</a></p>}
     {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
     {state && !state.paired && <div className="space-y-3 rounded-2xl bg-white/[.04] p-5">

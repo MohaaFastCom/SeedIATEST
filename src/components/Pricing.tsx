@@ -2,18 +2,25 @@
 import { useState, type PointerEvent } from "react";
 import { startCheckout } from "@/lib/checkout";
 import { GlowButton } from "./ui/glow-button";
+import { Ore, ORES } from "./Billing";
 import { TOKEN_COST } from "@/lib/tokens";
 
-export type PlanId = "decouverte" | "pack" | "sub";
+export type PlanId = "decouverte" | "mini" | "pack" | "plus" | "sub";
 type Plan = { id: PlanId; name: string; price: string; period: string; badge: string; cta: string; features: string[]; unit: string; lit: number; legend: string };
 
 const PLANS: Plan[] = [
   { id: "decouverte", name: "Découverte", price: "0 €", period: "100 tokens offerts à l’inscription", badge: "Pour tester", cta: "Tester gratuitement",
     features: ["SeedBridge.jar gratuit", "Live Apply : constructions, gamerules, grades, titres, scoreboard", `Environ ${100 / TOKEN_COST} demandes à l’IA`, "Undo gratuit"],
     unit: "0,00 €", lit: 1, legend: "100 tokens inclus · 1 carré = 100 tokens" },
+  { id: "mini", name: "Pack 300 tokens", price: "4,90 €", period: "Paiement unique", badge: "Petit budget", cta: "Acheter 300 tokens",
+    features: ["Environ 30 demandes à l’IA", "Aucun abonnement", "Les tokens restent sur votre compte", "Demande refusée par l’IA : tokens rendus", "Undo gratuit"],
+    unit: "1,63 €", lit: 3, legend: "300 tokens · 1 carré = 100 tokens" },
   { id: "pack", name: "Pack 500 tokens", price: "7,90 €", period: "Paiement unique", badge: "Le plus populaire", cta: "Acheter 500 tokens",
     features: [`Environ ${500 / TOKEN_COST} demandes à l’IA`, "Aucun abonnement", "Les tokens restent sur votre compte", "Demande refusée par l’IA : tokens rendus", "Undo gratuit"],
     unit: "1,58 €", lit: 5, legend: "500 tokens · 1 carré = 100 tokens" },
+  { id: "plus", name: "Pack 800 tokens", price: "11,90 €", period: "Paiement unique", badge: "Grands projets", cta: "Acheter 800 tokens",
+    features: ["Environ 80 demandes à l’IA", "Aucun abonnement", "Les tokens restent sur votre compte", "Demande refusée par l’IA : tokens rendus", "Undo gratuit"],
+    unit: "1,49 €", lit: 8, legend: "800 tokens · 1 carré = 100 tokens" },
   { id: "sub", name: "Abonnement mensuel", price: "18,90 €", period: "par mois, sans engagement", badge: "Créateurs & Events", cta: "S’abonner",
     features: [`1 500 tokens chaque mois, environ ${1500 / TOKEN_COST} demandes`, "Annulable à tout moment", "Les tokens non utilisés sont conservés", "Demande refusée par l’IA : tokens rendus", "Undo gratuit"],
     unit: "1,26 €", lit: 15, legend: "1 500 tokens par mois · 1 carré = 100 tokens" },
@@ -53,8 +60,8 @@ export function Pricing({ onSelectPlan, defaultPlanId = "pack" }: { onSelectPlan
       <div className="relative">
       <h2 className="display text-5xl text-white [text-shadow:0_4px_0_rgb(10_50_110/.35)] sm:text-7xl">Choisissez<br />votre pack.</h2>
       <p className="mx-auto mt-6 max-w-xl rounded-2xl bg-white px-5 py-3 font-semibold text-[#08254a] shadow-[0_4px_0_#a9bdd6]">SeedAI agit sur votre serveur via SeedBridge.jar, sans l’héberger.</p>
-      <ul className="mx-auto mt-12 grid max-w-md gap-5 text-left lg:max-w-5xl lg:grid-cols-3">
-        {PLANS.map((p) => {
+      <ul className="mx-auto mt-12 grid max-w-md gap-5 text-left sm:max-w-3xl sm:grid-cols-2 xl:max-w-7xl xl:grid-cols-4">
+        {PLANS.filter((p) => p.id !== "decouverte").map((p) => {
           const hot = p.id === "pack", on = p.id === selected;
           return (
             <li key={p.id} onPointerMove={tilt} onPointerLeave={(e) => ((e.currentTarget.firstElementChild as HTMLElement).style.transform = "")}>
@@ -64,7 +71,8 @@ export function Pricing({ onSelectPlan, defaultPlanId = "pack" }: { onSelectPlan
                   <span className={`rounded-full px-3 py-1 ${hot ? "bg-grass-400 text-black" : "bg-zinc-100 text-zinc-700"}`}>{p.badge}</span>
                   {on && <span className="text-green-700">✓ Sélectionné</span>}
                 </div>
-                <h3 className="mt-6 text-lg font-bold">{p.name}</h3>
+                <div className="mt-5"><Ore c={ORES.find(([o]) => o === p.id)![2]} /></div>
+                <h3 className="mt-2 text-lg font-bold">{p.name}</h3>
                 <p className="mt-2 font-pixel text-5xl">{p.price}</p>
                 <p className="mt-1 text-sm text-zinc-500">{p.period}</p>
                 <div className="mt-5 rounded-2xl bg-[#eef8e8] p-4">
@@ -88,6 +96,7 @@ export function Pricing({ onSelectPlan, defaultPlanId = "pack" }: { onSelectPlan
           );
         })}
       </ul>
+      <button type="button" onClick={() => choose("decouverte")} className="mt-8 rounded-2xl bg-white px-6 py-3 font-semibold text-[#08254a] shadow-[0_4px_0_#a9bdd6]">100 tokens offerts à l’inscription · Tester gratuitement →</button>
       <p role="status" className="mt-4 min-h-6 text-sm font-semibold text-[#08254a]">{notice}</p>
       <p className="mt-2 text-sm font-medium text-[#08254a]">Paiement par CB, Apple Pay, etc. via Stripe. Abonnement sans engagement.</p>
       <div className="mx-auto mt-12 max-w-2xl space-y-2 text-left">
