@@ -97,7 +97,7 @@ public final class SeedBridge extends JavaPlugin {
         if (busy || getConfig().getString("token", "").isEmpty()) return;
         busy = true;
         JsonObject body = new JsonObject();
-        body.addProperty("protocol", 2);
+        body.addProperty("protocol", 3);
         // État envoyé après un changement, puis une fois par minute (grades modifiés à la main)
         boolean report = dirty || polls++ % 30 == 0;
         if (report) body.add("state", state());
@@ -153,9 +153,9 @@ public final class SeedBridge extends JavaPlugin {
     /** Ce qui existe en jeu : le site s'en sert pour ne demander que des retouches. */
     private JsonObject state() {
         JsonObject s = new JsonObject();
-        s.addProperty("protocol", 2);
+        s.addProperty("protocol", 3);
         s.addProperty("revision", revisions.head());
-        for (String key : new String[] {"sidebar", "tab"}) {
+        for (String key : new String[] {"sidebar", "tab", "matchRules"}) {
             var section = getConfig().getConfigurationSection("hud." + key);
             if (section != null) s.add(key, new Gson().toJsonTree(section.getValues(false)));
         }
@@ -380,6 +380,17 @@ public final class SeedBridge extends JavaPlugin {
                 else if (Revisions.restartsGames(before, after)) games.reload();
                 else games.refresh();
                 done.accept(true, menu ? "Menu modifié" : "Système modifié");
+            }
+            case "game_rule" -> {
+                String mode = a.get("mode").getAsString();
+                int seconds = a.get("respawnSeconds").getAsInt();
+                check(mode.equals("bedwars") || mode.equals("duel"), "mode interdit");
+                check(seconds >= 0 && seconds <= 30, "délai hors limites");
+                Revisions.backup(getConfig(), snap, "matchRules");
+                save(snap, file);
+                getConfig().set("hud.matchRules." + mode, seconds);
+                saveConfig();
+                done.accept(true, seconds == 0 ? "Réapparition immédiate" : "Spectateur " + seconds + " s avant réapparition");
             }
             case "undo_last" -> undo(a.has("revision") ? a.get("revision").getAsString() : null, done);
             default -> done.accept(false, "Action interdite");

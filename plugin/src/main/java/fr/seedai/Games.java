@@ -44,6 +44,9 @@ final class Games implements Listener {
         return json == null ? null : JsonParser.parseString(json).getAsJsonObject();
     }
 
+    /** Règle game_rule : secondes en spectateur après une mort (0 = réapparition immédiate). */
+    int respawnDelay(String mode) { return Math.max(0, Math.min(30, plugin.getConfig().getInt("hud.matchRules." + mode))); }
+
     private static Component text(String s) { return LegacyComponentSerializer.legacyAmpersand().deserialize(s); }
 
     ItemStack item(String tag, Material material, String name, String lore) {

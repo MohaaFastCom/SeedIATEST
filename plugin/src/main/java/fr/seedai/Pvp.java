@@ -30,6 +30,7 @@ final class Pvp implements Listener {
         final Set<Integer> teams = new TreeSet<>();
         final Map<UUID, Scoreboard> boards = new HashMap<>();
         final List<Location> mids = new ArrayList<>();
+        final Map<UUID, Long> down = new HashMap<>(); // en spectateur jusqu'à cette heure
     }
     private static final class Shop implements InventoryHolder {
         Inventory inventory;
@@ -268,6 +269,7 @@ final class Pvp implements Listener {
         Match m = of(p);
         if (m == null) return;
         m.players.remove(p.getUniqueId());
+        m.down.remove(p.getUniqueId());
         m.boards.remove(p.getUniqueId());
         p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
         if (m.players.isEmpty()) clear(m);
@@ -290,13 +292,30 @@ final class Pvp implements Listener {
         }
     }
 
+    private void countdown(Player p, long seconds) {
+        p.showTitle(net.kyori.adventure.title.Title.title(text("&c&lMORT"), text("&7Réapparition dans &e" + seconds + " s"),
+            net.kyori.adventure.title.Title.Times.times(java.time.Duration.ZERO, java.time.Duration.ofMillis(1200), java.time.Duration.ZERO)));
+    }
+
+    private void down(Player p, Match m) {
+        int delay = plugin.games.respawnDelay(m.mode);
+        if (delay == 0) { respawn(p, m); return; }
+        m.down.put(p.getUniqueId(), System.currentTimeMillis() + delay * 1000L);
+        p.getInventory().clear();
+        p.setFallDistance(0); p.setFireTicks(0);
+        p.setGameMode(GameMode.SPECTATOR);
+        p.teleport(m.lobby);
+        countdown(p, delay);
+    }
+
     private void die(Player p, Match m, Player killer) {
+        if (m.down.containsKey(p.getUniqueId())) return;
         int score = killer == null || killer.equals(p) ? 0 : m.kills.merge(killer.getUniqueId(), 1, Integer::sum);
         if (score > 0 && m.mode.equals("duel")) {
             killer.sendMessage(score + " / 5 éliminations");
             if (score >= 5) { Bukkit.broadcast(text("&6" + killer.getName() + " gagne le duel !")); win(killer); for (UUID id : List.copyOf(m.players.keySet())) plugin.games.leave(Bukkit.getPlayer(id)); return; }
         }
-        if (m.mode.equals("duel") || m.beds.containsValue(m.players.get(p.getUniqueId()))) respawn(p, m);
+        if (m.mode.equals("duel") || m.beds.containsValue(m.players.get(p.getUniqueId()))) down(p, m);
         else { plugin.games.leave(p); p.showTitle(net.kyori.adventure.title.Title.title(text("&c&lÉLIMINÉ"), text("&7/hub ou boussole pour rejouer"))); }
     }
 
@@ -306,6 +325,17 @@ final class Pvp implements Listener {
             for (UUID id : List.copyOf(m.players.keySet())) {
                 Player p = Bukkit.getPlayer(id);
                 if (p == null || !m.players.containsKey(id)) continue;
+                Long until = m.down.get(id);
+                if (until != null) {
+                    long left = until - System.currentTimeMillis();
+                    if (left <= 0) {
+                        m.down.remove(id);
+                        if (p.getGameMode() == GameMode.SPECTATOR) p.setSpectatorTarget(null);
+                        p.setGameMode(GameMode.SURVIVAL);
+                        respawn(p, m);
+                    } else if (ticks % 20 == 0) countdown(p, (left + 999) / 1000);
+                    continue;
+                }
                 boolean fell = !p.getWorld().equals(m.center.getWorld()) || p.getLocation().getY() < m.center.getY() - 25;
                 if (fell && m.started) die(p, m, p.getKiller()); else if (fell) p.teleport(m.lobby);
             }
