@@ -81,7 +81,7 @@ export function Dashboard() {
   const tokens = live?.data.tokens;
   const status = state?.online ? "Connecté" : state?.paired ? "Hors ligne" : state ? "Non appairé" : "…";
   const select = (next: string) => { setId(next); localStorage.setItem("seedai-server", next); setNote(""); setView(0); };
-  const steps: [string, boolean, () => void][] = [["Créer un serveur", !!servers.length, () => setView(1)], ["Connecter SeedBridge", !!state?.paired, () => setView(0)], ["Envoyer une demande", !!state?.tasks.length, () => setView(0)]];
+  const steps: [string, boolean, () => void][] = [["Créer un serveur", !!servers?.length, () => setView(1)], ["Connecter SeedBridge", !!state?.paired, () => setView(0)], ["Envoyer une demande", !!state?.tasks.length, () => setView(0)]];
   const newServer = () => { setView(1); requestAnimationFrame(() => nameInput.current?.focus()); };
 
   async function createServer(name: string) {

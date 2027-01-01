@@ -41,6 +41,7 @@ export function Steps() {
   useEffect(() => {
     setCalm(matchMedia("(prefers-reduced-motion: reduce)").matches);
     const el = root.current!;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) over.current = true;
     let last = scrollY;
     const onScroll = () => {
       const y = scrollY, top = el.offsetTop;
