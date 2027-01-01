@@ -1,4 +1,4 @@
-import type { Action } from "./contract";
+import { sidebarScope, type Action } from "./contract.ts";
 
 /** Ce que le plugin dit exister en jeu (live_sessions.state). */
 export type State = {
@@ -71,14 +71,22 @@ export function enforce(actions: Action[], prompt: string, state: State | null):
   // Règle sur un jeu déjà présent : le menu reste intact
   const ruleOnly = !/\b(cree[rz]?|ajout\w*|nouveau|nouvel|menu|boussole|renomm\w*|taille|agrandi\w*|carte|bloc|description)\b/.test(text)
     && actions.some((r) => r.type === "game_rule" && state?.menu?.games.some((g) => g.mode === r.mode));
+  const bedwars = /scoreboard|sidebar|tableau|\bhud\b/.test(text) && sidebarScope(prompt) === "bedwars";
   return actions.flatMap((a): Action[] => {
+    if (bedwars && a.type !== "set_sidebar" && a.type !== "game_rule" && !/ajout|\bcree|\bmenu\b/.test(text)) return [];
+    // La portée est fixée ici, jamais par l'IA ; un ancien plugin écrirait dans le hub
+    if (a.type === "set_sidebar") {
+      if (allowed && !allowed.has(a.type)) return [];
+      const { scope: _s, ...board } = a;
+      if (bedwars) return (state?.protocol ?? 0) >= 4 ? [{ ...board, scope: "bedwars" }] : [];
+      return renameOnly && board.title !== undefined && state?.sidebar?.lines ? [{ type: a.type, title: board.title }] : [board];
+    }
     if (a.type === "undo_last") return [state?.revision ? { type: a.type, revision: state.revision } : { type: a.type }];
     if (allowed && !allowed.has(a.type)) return [];
     if (a.type === "game_rule" && !knowsRules(state)) return [];
     if (ruleOnly && (a.type === "patch_menu" || a.type === "create_game_menu")) return [];
     // Sans état, le plugin est ancien : il ne connaît pas les retouches
     if ((a.type === "patch_menu" || a.type === "patch_system") && !state) return [];
-    if (a.type === "set_sidebar" && renameOnly && a.title !== undefined && state?.sidebar?.lines) return [{ type: a.type, title: a.title }];
     // Retouche d'un grade : dans le TAB, seul le format des pseudos peut changer
     if (a.type === "set_tablist" && edit && allowed?.has("configure_luckperms_group") && !/en-?tete|header|pied|footer/.test(text))
       return a.nameFormat === undefined ? [] : [{ type: a.type, nameFormat: a.nameFormat }];

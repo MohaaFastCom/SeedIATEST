@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createHash, randomInt } from "node:crypto";
 import { z } from "zod";
 import { admin, userFrom } from "@/lib/server";
-import { planSchema, explain, guardPlan, refusal, BLOCKS, MATERIALS } from "@/lib/live/contract";
+import { planSchema, explain, guardPlan, refusal, profileFor, sidebarScope, SOFTWARE, MC_VERSIONS, BLOCKS, MATERIALS } from "@/lib/live/contract";
 import { expand } from "@/lib/live/templates";
 import { knowledge } from "@/lib/live/knowledge";
 import { describe, enforce, isEdit, knowsRules, scope, type State } from "@/lib/live/patch";
@@ -21,7 +21,7 @@ function dbFail(error: { code?: string; message: string }) {
 }
 const body = z.discriminatedUnion("op", [
   z.object({ op: z.literal("pair"), serverId: z.uuid() }),
-  z.object({ op: z.literal("prompt"), serverId: z.uuid(), prompt: z.string().trim().min(3).max(500), images: z.array(z.string().max(1_300_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/)).max(3).default([]) }),
+  z.object({ op: z.literal("prompt"), serverId: z.uuid(), prompt: z.string().trim().min(3).max(500), images: z.array(z.string().max(1_300_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/)).max(3).default([]), software: z.enum(SOFTWARE).default("paper"), mcVersion: z.enum(MC_VERSIONS).default("1.21.4") }),
   z.object({ op: z.literal("undo"), serverId: z.uuid() }),
 ]);
 const { $schema: _, ...schema } = z.toJSONSchema(planSchema);
@@ -45,7 +45,7 @@ ACTIONS
 - Lobby, spawn, hub, arène, maison, château : build_template (size 41 si grand, 33 sinon, 13 pour une maison ; palette [] et center, roof, floor auto sauf demande ; extra pour un décor original). Autre construction : build_custom, symétrique, 4 blocs au moins. Une seule construction par plan, 50000 blocs au plus.
 - Mini-jeux : create_game_menu (parkour, tntrun, spleef, bedwars, duel pour tout combat), rules de 4 à 6 lignes. Les cartes sont générées par le plugin. size = nombre de sauts ou largeur.
 - Boutiques, PNJ, kits, récompenses, pièces, objets, commandes : create_system (trigger npc, item, join ou command ; name sans / pour une commande ; icon et give = noms Minecraft ; effect = speed, jump_boost, strength, regeneration ; amount = quantité, secondes ou pièces ; cooldown en secondes ; effet spawn = retour au lobby).
-- Règles de partie : uniquement mort -> spectateur + décompte -> réapparition, avec game_rule {mode bedwars ou duel, respawnSeconds} (0 = immédiat). Si le jeu existe déjà, n'émets que game_rule ; sinon ajoute aussi le jeu. En BedWars, un lit détruit élimine toujours. Toute autre règle de partie n'est pas exécutable.\n- Déjà automatique : /hub, /lobby, /spawn et le scoreboard de partie avec équipes.
+- Règles de partie : uniquement mort -> spectateur + décompte -> réapparition, avec game_rule {mode bedwars ou duel, respawnSeconds} (0 = immédiat). Si le jeu existe déjà, n'émets que game_rule ; sinon ajoute aussi le jeu. En BedWars, un lit détruit élimine toujours. Toute autre règle de partie n'est pas exécutable.\n- Scoreboard de partie BedWars : set_sidebar {title, lines} (le serveur fixe scope) ; %teams% affiche l'état des équipes et des lits.\n- Déjà automatique : /hub, /lobby, /spawn et le scoreboard de partie avec équipes.
 - Interfaces : set_sidebar et set_tablist, codes &, symboles, lignes vides. Variables : %player% %online% %max% %ping% %kills% %deaths% %rank% %prefix% (préfixe du grade) %date% %coins%.
 - Grades, même existants : configure_luckperms_group.
 
@@ -173,6 +173,10 @@ export async function POST(req: Request) {
     return error ? dbFail(error) : NextResponse.json({ ok: true });
   }
   if (!user.email_confirmed_at) return fail("Vérifiez votre adresse email avant d'utiliser vos tokens.", 403);
+  const profile = profileFor(b.software, b.mcVersion);
+  if (!profile.ready) return NextResponse.json({ error: `${profile.status} (tokens non débités)`, profile }, { status: 422 });
+  if (/scoreboard|sidebar|tableau|\bhud\b/i.test(b.prompt) && sidebarScope(b.prompt) === "bedwars" && (state?.protocol ?? 0) < 4)
+    return fail("Le scoreboard BedWars demande le nouveau SeedBridge.jar (tokens non débités).", 422);
   const refused = refusal(b.prompt, b.images.length, scope(b.prompt) !== null);
   if (refused) return fail(`${refused} (tokens non débités)`, 422);
   // La ligne est insérée avant de compter : les requêtes parallèles ne contournent pas le quota

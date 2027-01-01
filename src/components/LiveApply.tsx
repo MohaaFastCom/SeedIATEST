@@ -2,7 +2,7 @@
 import { PLUGIN } from "@/lib/download";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { label, type Action } from "@/lib/live/contract";
+import { label, profileFor, SOFTWARE, MC_VERSIONS, type Action } from "@/lib/live/contract";
 import { TOKEN_COST } from "@/lib/tokens";
 
 export type Task = { id: string; prompt: string | null; status: string; created_at: string; plan: { summary: string; actions: Action[] }; results: { index: number; ok: boolean; message: string }[] };
@@ -48,6 +48,9 @@ export function LiveApply({ promo, serverId, state, ensureServer, refresh }: Pro
   const [tab, setTab] = useState("Construire");
   const [images, setImages] = useState<string[]>([]);
 
+  const [software, setSoftware] = useState<(typeof SOFTWARE)[number]>("paper");
+  const [mcVersion, setMcVersion] = useState<string>("1.21.4");
+  const profile = profileFor(software, mcVersion);
   // Phrase saisie sur la page d'accueil avant d'arriver ici
   useEffect(() => {
     const saved = localStorage.getItem("seedai-prompt");
@@ -65,9 +68,9 @@ export function LiveApply({ promo, serverId, state, ensureServer, refresh }: Pro
     try { const next = await Promise.all(list.map(shrink)); setImages((old) => [...old, ...next].slice(0, MAX_IMAGES)); }
     catch { setError("Image illisible. Utilisez un PNG, JPEG ou WebP."); }
   };
-  const ready = !busy && !!state?.online && !broke && (prompt.trim().length >= 3 || images.length > 0);
+  const ready = !busy && !!state?.online && !broke && profile.ready && (prompt.trim().length >= 3 || images.length > 0);
   const send = () => run(async () => {
-    await api("/api/live", { op: "prompt", serverId, prompt: prompt.trim().length >= 3 ? prompt : "Inspire-toi de cette image", images });
+    await api("/api/live", { op: "prompt", serverId, prompt: prompt.trim().length >= 3 ? prompt : "Inspire-toi de cette image", images, software, mcVersion });
     setImages([]);
   });
 
@@ -76,6 +79,11 @@ export function LiveApply({ promo, serverId, state, ensureServer, refresh }: Pro
       <span role="status" className="mr-auto rounded-full border border-white/10 bg-white/5 px-3 py-1">{state?.online ? "🟢 Serveur connecté" : state?.paired ? "🟠 Hors ligne" : "⚪ Non appairé"}</span>
       {state?.paired && <button className="text-zinc-500 hover:text-white" disabled={busy} onClick={pair}>Nouveau code</button>}
       <button className="text-zinc-500 hover:text-white" onClick={() => setReplay(true)}>Ad Replay</button>
+    </div>
+    <div className="flex flex-wrap items-center gap-2 px-2 text-sm">
+      <select aria-label="Logiciel serveur" className="rounded-xl border border-white/10 bg-zinc-900 px-3 py-2 text-white" value={software} onChange={(e) => setSoftware(e.target.value as typeof software)}>{SOFTWARE.map((x) => <option key={x}>{x}</option>)}</select>
+      <select aria-label="Version Minecraft" className="rounded-xl border border-white/10 bg-zinc-900 px-3 py-2 text-white" value={mcVersion} onChange={(e) => setMcVersion(e.target.value)}>{MC_VERSIONS.map((x) => <option key={x}>{x}</option>)}</select>
+      <span role="status" className={profile.ready ? "text-grass-400" : "text-amber-300"}>{profile.status}</span>
     </div>
     <div className="-mb-4 flex gap-1 pl-5">{Object.keys(IDEAS).map((t) => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`rounded-t-2xl px-4 py-2 text-sm font-medium ${tab === t ? "bg-[#dcf2d3]" : "bg-zinc-100 text-zinc-500"}`}>{t}</button>)}</div>
     <div className="halo-box" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add(e.dataTransfer.files); }}>
